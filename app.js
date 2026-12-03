@@ -7,7 +7,10 @@ const CFG = window.MASCON_CONFIG || {};
 // Which tournament: adults (default) or kids (?cup=kids). Kids data lives in k-prefixed collections.
 const DEMO_Q=(()=>{try{return new URLSearchParams(location.search).get("demo")||""}catch(e){return""}})();
 const DEMO=DEMO_Q==="1"||DEMO_Q==="full",DEMO_FULL=DEMO_Q==="full";
-const KIDS=(()=>{try{return new URLSearchParams(location.search).get("cup")==="kids"}catch(e){return false}})();
+// KIDS_ONLY: the adults tournament and fantasy league are cancelled for now, so the app opens straight on the kids
+// tournament and the Adults/Kids switch is hidden. Adults data is kept (not deleted); ?cup=adults still opens it for organisers.
+const KIDS_ONLY=true;
+const KIDS=(()=>{try{const c=new URLSearchParams(location.search).get("cup");return KIDS_ONLY?c!=="adults":c==="kids"}catch(e){return KIDS_ONLY}})();
 const C=n=>KIDS?"k"+n:n;
 const SK=k=>KIDS?k+"-kids":k;
 const POOL = (KIDS?window.MASCON_KIDS_POOL:window.MASCON_POOL) || [];
@@ -645,7 +648,7 @@ function headerHtml(){
   const nm=(T?.name||DEF.name).replace(/\s*\(DEMO\)\s*/i,"").replace(/\s*kids\s*$/i,"");const demo=/DEMO/i.test(T?.name||"");
   const parts=nm.split(/\s+/);const eyebrow=parts.length>2?parts[0]:"";const main=parts.length>2?parts.slice(1).join(" "):nm;
   return`<div class="wrap"><div class="brand">${CFG.appLogo?`<img class="applogo" src="brand/${esc(CFG.appLogo)}" alt="">`:`<span class="mark" aria-hidden="true"></span>`}<h1>${eyebrow?`<small>${esc(eyebrow)}${KIDS?" · KIDS":""}${demo?" · DEMO":""}</small>`:""}${esc(main)}</h1><span class="${syncState.c}" id="sync">${esc(canScore?syncState.t:"")}</span>${canScore||DEMO?"":`<button class="btn sm ghost" data-act="tab" data-v="login">Scorer</button>`}</div>
-  <div class="cupsw" role="tablist" aria-label="Tournament"><a href="${location.pathname}" aria-current="${!KIDS}">Adults</a><a href="${location.pathname}?cup=kids" aria-current="${KIDS}">Kids</a></div>
+${KIDS_ONLY?"":`  <div class="cupsw" role="tablist" aria-label="Tournament"><a href="${location.pathname}" aria-current="${!KIDS}">Adults</a><a href="${location.pathname}?cup=kids" aria-current="${KIDS}">Kids</a></div>`}
   <nav class="tabs" aria-label="Sections">${t.map(([k,l])=>`<button data-act="tab" data-v="${k}" aria-current="${ui.tab===k}">${l}</button>`).join("")}</nav></div>${sponsorHtml()}`;
 }
 function welcomeShow(){
