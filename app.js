@@ -343,7 +343,7 @@ function fantasyBoard(){
   const per=fantasyPer();
   return (FT.all||[]).map(t=>({...t,pts:teamPts(t,per)})).sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name));
 }
-function allPlayers(){return(T?.teams||[]).flatMap(t=>t.players.map(p=>({id:p.id,name:p.name,role:p.role||"",age:p.age||null,team:t.name,tid:t.id})))}
+function allPlayers(){return(T?.teams||[]).flatMap(t=>t.players.map(p=>({id:p.id,name:p.name,role:p.role||"",age:p.age||null,photo:p.photo||"",team:t.name,tid:t.id})))}
 function pAge(id){for(const t of T?.teams||[]){const p=t.players.find(p=>p.id===id);if(p)return p.age||null}return null}
 async function loadFans(force){
   if(!db)return;const now=Date.now();if(!force&&FAN.all&&now-FAN.at<120000)return;FAN.at=now;
@@ -836,9 +836,12 @@ function tableView(){
   if(!T)return liveView();
   return`<section>${groupTable("A")}${groupTable("B")}<p class="kv">Win ${T.ptsWin} pts · tie or no result ${T.ptsTie} pt each. Group toppers go straight to the semi-finals; 2nd and 3rd play the quarter-finals (A2 v B3, B2 v A3). Teams level on points are split by net run rate, where an all-out side counts its full overs.</p></section>`;
 }
+// Player photo (kids squads have one) shown as a round avatar; falls back to the team badge
+function pPhoto(id){for(const t of T?.teams||[]){const p=(t.players||[]).find(x=>x.id===id);if(p)return p.photo||""}return""}
+function avatar(id,size){const ph=pPhoto(id);return ph?`<img class="pav" src="${esc(ph)}" alt="" loading="lazy" style="width:${size}px;height:${size}px">`:badge(pteam(id),size)}
 function podium(rows,lab){
   if(!rows.length)return"";const top=rows.slice(0,3);const order=[top[1],top[0],top[2]].filter(Boolean);
-  return`<div class="podium">${order.map(r=>{const rank=rows.indexOf(r)+1;return`<div class="pod r${rank}" data-act="player" data-id="${r.id}">${badge(pteam(r.id),rank===1?56:44)}<span class="rk">${rank===1?"🏆":"#"+rank}</span><b>${esc(pname(r.id))}</b><span class="muted small">${esc(tmeta(pteam(r.id)).short)}${pAge(r.id)?" · "+pAge(r.id)+" yrs":""}</span><span class="val">${r.pts}<small> ${lab}</small></span></div>`}).join("")}</div>`;
+  return`<div class="podium">${order.map(r=>{const rank=rows.indexOf(r)+1;return`<div class="pod r${rank}" data-act="player" data-id="${r.id}">${avatar(r.id,rank===1?64:50)}<span class="rk">${rank===1?"🏆":"#"+rank}</span><b>${esc(pname(r.id))}</b><span class="muted small">${esc(tmeta(pteam(r.id)).short)}${pAge(r.id)?" · "+pAge(r.id)+" yrs":""}</span><span class="val">${r.pts}<small> ${lab}</small></span></div>`}).join("")}</div>`;
 }
 function awardsHelp(){
   return`<details class="card"><summary><span>How MVP and Man of the Match work</span></summary><div class="in kv">
@@ -853,7 +856,7 @@ function statsView(){
   if(!T)return liveView();
   const{bat,bowl}=tourStats();
   const chips=[["mvp","MVP"],...(KIDS?[]:[["emerging","Emerging"]]),["runs","Most runs"],["wkts","Most wickets"],["sixes","Most sixes"],["fours","Most fours"]].map(([k,l])=>`<button class="opt" data-act="stat" data-v="${k}" aria-pressed="${ui.stat===k}">${l}</button>`).join("");
-  const nm=id=>`<td class="n"><span class="tl" data-act="player" data-id="${id}">${badge(pteam(id),24)}<span class="tn"><b>${esc(pname(id))}</b><span class="how">${esc(tmeta(pteam(id)).short)}${pAge(id)?" · "+pAge(id):""}</span></span></span></td>`;
+  const nm=id=>`<td class="n"><span class="tl" data-act="player" data-id="${id}">${avatar(id,pPhoto(id)?34:24)}<span class="tn"><b>${esc(pname(id))}</b><span class="how">${esc(tmeta(pteam(id)).short)}${pAge(id)?" · "+pAge(id):""}</span></span></span></td>`;
   let body="",head="",note="";
   if(ui.stat==="mvp"||ui.stat==="emerging"){
     const em=ui.stat==="emerging";const rows=mvpTable(em?id=>{const g=pAge(id);return g&&g<=(T.emergingAge||DEF.emergingAge)}:null);
@@ -883,7 +886,7 @@ function teamView(){
   <div class="board" style="background:linear-gradient(160deg,${me.color} -40%,var(--board) 55%)"><div class="teamhero">${badge(id,96)}<div><div class="champ-name">${esc(t.name)}</div>${me.sponsor?`<div class="tspon">Sponsored by <b>${esc(me.sponsor)}</b></div>`:""}<div class="small" style="color:var(--board-muted)">Group ${t.group}${icon?` · Icon: ${esc(icon)}`:""}</div>${row&&row.p?`<div class="rates"><span>Position <b>#${pos}</b></span><span>Played <b>${row.p}</b></span><span>Won <b>${row.w}</b></span><span>Pts <b>${row.pts}</b></span><span>NRR <b>${(row.nrr>=0?"+":"")+row.nrr.toFixed(2)}</b></span></div>`:""}</div></div></div>
   ${up.length?`<h2>Fixtures</h2><div class="mlist">${up.map(matchRow).join("")}</div>`:""}
   ${played.length?`<h2>Results</h2><div class="mlist">${played.slice().reverse().map(matchRow).join("")}</div>`:""}
-  <h2>Squad</h2><div class="tbl"><table><thead><tr><th>Player</th><th>Role</th><th>R</th><th>W</th><th>MVP</th></tr></thead><tbody>${squad.map(x=>`<tr><td class="n"><b class="plink" data-act="player" data-id="${x.p.id}">${esc(x.p.name)}</b>${x.p.age?`<span class="how">${x.p.age} yrs</span>`:""}</td><td>${esc(x.p.role||"")}</td><td>${x.r}${x.b?`<span class="muted small"> (${x.b})</span>`:""}</td><td>${x.w}${x.o?`<span class="muted small"> (${ovs(x.o)})</span>`:""}</td><td><b>${x.pts}</b></td></tr>`).join("")}</tbody></table></div></section>`;
+  <h2>Squad</h2><div class="tbl"><table><thead><tr><th>Player</th><th>Role</th><th>R</th><th>W</th><th>MVP</th></tr></thead><tbody>${squad.map(x=>`<tr><td class="n">${x.p.photo?`<img class="pav" src="${esc(x.p.photo)}" alt="" loading="lazy" style="width:36px;height:36px;vertical-align:middle;margin-right:8px">`:""}<b class="plink" data-act="player" data-id="${x.p.id}">${esc(x.p.name)}</b>${x.p.age?`<span class="how">${x.p.age} yrs</span>`:""}</td><td>${esc(x.p.role||"")}</td><td>${x.r}${x.b?`<span class="muted small"> (${x.b})</span>`:""}</td><td>${x.w}${x.o?`<span class="muted small"> (${ovs(x.o)})</span>`:""}</td><td><b>${x.pts}</b></td></tr>`).join("")}</tbody></table></div></section>`;
 }
 /* ================= player profile ================= */
 function playerLine(m,id){
@@ -905,7 +908,7 @@ function playerView(){
   const tile=(lab,val,sub)=>`<div class="ptile"><span class="lab">${lab}</span><b>${val}</b>${sub?`<span class="muted small">${sub}</span>`:""}</div>`;
   const stg=m=>isLeague(m)?"M"+m.no:m.stage;
   return`<section><button class="btn sm" data-act="pback">← Back</button>
-  <div class="board" style="background:linear-gradient(160deg,${me.color} -40%,var(--board) 55%)"><div class="teamhero">${badge(team,84)}<div><div class="champ-name">${esc(p.name)}</div>
+  <div class="board" style="background:linear-gradient(160deg,${me.color} -40%,var(--board) 55%)"><div class="teamhero">${p.photo?`<img class="pav big" src="${esc(p.photo)}" alt="${esc(p.name)}">`:badge(team,84)}<div><div class="champ-name">${esc(p.name)}</div>
   <div class="small" style="color:var(--board-muted)"><span class="plink" data-act="team" data-id="${team}">${esc(me.name)}</span>${p.role?` · ${esc({Bat:"Batter",AR:"All-rounder",WK:"Wicket-keeper",Bowl:"Bowler"}[p.role]||p.role)}`:""}${p.age?` · ${p.age} yrs`:""}</div>
   ${me2?`<div class="rates"><span>MVP points <b>${me2.pts}</b></span><span>MVP rank <b>#${rank}</b></span><span>Matches <b>${rows.length}</b></span></div>`:""}</div></div></div>
   ${rows.length?`<div class="ptiles">${tile("Runs",b?.r||0,b?.b?`${b.b} balls · SR ${(b.r*100/b.b).toFixed(0)}`:"")}${tile("High score",b&&b.hs>=0?b.hs+(b.hsNo?"*":""):"–",b?`${b.f} fours · ${b.s} sixes`:"")}${tile("Wickets",w?.w||0,w?.l?`${ovs(w.l)} ov · Econ ${rate(w.r,w.l)}`:"")}${tile("Best bowling",w&&w.bw>=0?w.bw+"/"+w.br:"–",me2?`${me2.f} catches/run-outs`:"")}</div>

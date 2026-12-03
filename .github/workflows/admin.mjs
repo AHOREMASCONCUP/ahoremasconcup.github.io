@@ -135,7 +135,7 @@ if (ACTION === "real-setup") {
   // Squads from squads-kids.json (official squad sheet); ids kept for any player already present
   const SQ = JSON.parse(fs.readFileSync(".github/workflows/squads-kids.json", "utf8"));
   for (const s of SQ) { const tm = k.teams.find(t => norm(t.name) === s.team); if (!tm) throw new Error("kids team missing: " + s.team); const old = tm.players || [];
-    tm.players = s.players.map(p => { const o = old.find(x => norm(x.name) === norm(p.name)); return { id: o ? o.id : uidGen("p"), name: p.name, role: p.role }; }); }
+    tm.players = s.players.map(p => { const o = old.find(x => norm(x.name) === norm(p.name)); const r = { id: o ? o.id : uidGen("p"), name: p.name, role: p.role }; if (p.photo) r.photo = p.photo; return r; }); }
   const id = n => { const t = k.teams.find(x => norm(x.name) === n); if (!t) throw new Error("kids team missing: " + n); return t.id; };
   const live = []; for (const n of await listIds("kmatches")) { const d = await call("GET", `${api}/${n.split("/documents/")[1]}`); const st = d.fields?.status?.stringValue; if (st && !["scheduled", "setup"].includes(st)) live.push(n); }
   if (live.length) throw new Error("kids matches already started; refusing");
@@ -145,6 +145,16 @@ if (ACTION === "real-setup") {
   rows.forEach(([a, b], i) => { const mid = uidGen("m"); w.push({ update: { name: `${root}/kmatches/${mid}`, fields: enc({ id: mid, no: i + 1, stage: "A", a: id(a), b: id(b), status: "scheduled", inn: [], result: "", winner: null, overs: 10, when: "2026-12-05T09:00:00+05:30", pitch: "National College Ground", upd: Date.now() }).mapValue.fields } }); });
   await commit(w);
   console.log(`::notice title=Kids fixtures::MIOT Mavericks, overs 10, squads ${k.teams.map(t => t.name + " " + (t.players || []).length).join(", ")}, ${rows.length} matches: ` + rows.map((r, i) => `M${i + 1} ${r[0]} v ${r[1]}`).join(" · "));
+} else if (ACTION === "kids-squads") {
+  // Update only the kids squads (names, roles, photos) from squads-kids.json; player ids are kept, matches untouched.
+  const tdoc = await call("GET", `${api}/ktournament/main`);
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const k = dec({ mapValue: { fields: tdoc.fields } }); const norm = x => String(x || "").trim().toUpperCase();
+  const SQ = JSON.parse(fs.readFileSync(".github/workflows/squads-kids.json", "utf8"));
+  for (const s of SQ) { const tm = k.teams.find(t => norm(t.name) === s.team); if (!tm) throw new Error("kids team missing: " + s.team); const old = tm.players || [];
+    tm.players = s.players.map(p => { const o = old.find(x => norm(x.name) === norm(p.name)); const r = { id: o ? o.id : uidGen("p"), name: p.name, role: p.role }; if (p.photo) r.photo = p.photo; return r; }); }
+  await call("PATCH", `${api}/ktournament/main?updateMask.fieldPaths=teams`, { fields: { teams: enc(k.teams) } });
+  console.log(`::notice title=Kids squads::${k.teams.map(t => t.name + " " + t.players.length + " (" + t.players.filter(p => p.photo).length + " photos)").join(", ")}`);
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.

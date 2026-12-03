@@ -4,51 +4,63 @@
   "players": [
    {
     "name": "Kalp Gadiya",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--kalp-gadiya.jpg"
    },
    {
     "name": "Manan Dugar",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--manan-dugar.jpg"
    },
    {
     "name": "Vansh Kataria",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/young-fighters--vansh-kataria.jpg"
    },
    {
     "name": "Atiksh Folamutha",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--atiksh-folamutha.jpg"
    },
    {
     "name": "Vivaan Singhi",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--vivaan-singhi.jpg"
    },
    {
     "name": "Sameet Bagrecha",
-    "role": "Bowl"
+    "role": "Bowl",
+    "photo": "players/kids/young-fighters--sameet-bagrecha.jpg"
    },
    {
     "name": "Heyan Kothari",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/young-fighters--heyan-kothari.jpg"
    },
    {
     "name": "Hriyan Kothari",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--hriyan-kothari.jpg"
    },
    {
     "name": "Mitansh Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--mitansh-jain.jpg"
    },
    {
     "name": "Namit Chopra",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--namit-chopra.jpg"
    },
    {
     "name": "Samarth Kothari",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--samarth-kothari.jpg"
    },
    {
     "name": "Evaan Chopra",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/young-fighters--evaan-chopra.jpg"
    }
   ]
  },
@@ -57,51 +69,63 @@
   "players": [
    {
     "name": "Param Kataria",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/miot-mavericks--param-kataria.jpg"
    },
    {
     "name": "Hiyan Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/miot-mavericks--hiyan-jain.jpg"
    },
    {
     "name": "Aadit Talawat",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/miot-mavericks--aadit-talawat.jpg"
    },
    {
     "name": "Chayan Chopra",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/miot-mavericks--chayan-chopra.jpg"
    },
    {
     "name": "Dhir Gadiya (#4)",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/miot-mavericks--dhir-gadiya-4.jpg"
    },
    {
     "name": "Dhir Gadiya (#45)",
-    "role": "Bowl"
+    "role": "Bowl",
+    "photo": "players/kids/miot-mavericks--dhir-gadiya-45.jpg"
    },
    {
     "name": "Dhruv Jain Gadiya",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/miot-mavericks--dhruv-jain-gadiya.jpg"
    },
    {
     "name": "Parv Gadiya",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/miot-mavericks--parv-gadiya.jpg"
    },
    {
     "name": "Jainil Jain Gadiya",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/miot-mavericks--jainil-jain-gadiya.jpg"
    },
    {
     "name": "Mann Banda Mutha",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/miot-mavericks--mann-banda-mutha.jpg"
    },
    {
     "name": "Mivan (Kalp) Kataria",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/miot-mavericks--mivan-kalp-kataria.jpg"
    },
    {
     "name": "Ridhaan Nagori",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/miot-mavericks--ridhaan-nagori.jpg"
    }
   ]
  },
@@ -110,55 +134,68 @@
   "players": [
    {
     "name": "Dheer Sonwadia",
-    "role": "Bowl"
+    "role": "Bowl",
+    "photo": "players/kids/mpc-challengers--dheer-sonwadia.jpg"
    },
    {
     "name": "Laksh Dugar",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--laksh-dugar.jpg"
    },
    {
     "name": "Kavish Kataria",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/mpc-challengers--kavish-kataria.jpg"
    },
    {
     "name": "Pakshal Gadiya",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--pakshal-gadiya.jpg"
    },
    {
     "name": "Dhruv Gadiya",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--dhruv-gadiya.jpg"
    },
    {
     "name": "Kiyaan Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--kiyaan-jain.jpg"
    },
    {
     "name": "Divit Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--divit-jain.jpg"
    },
    {
     "name": "Latik Talawat",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--latik-talawat.jpg"
    },
    {
     "name": "Ridhaan Chopra",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--ridhaan-chopra.jpg"
    },
    {
     "name": "Ayansh Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--ayansh-jain.jpg"
    },
    {
     "name": "Dhwaj Kataria",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/mpc-challengers--dhwaj-kataria.jpg"
    },
    {
     "name": "Prihaan Singhi",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/mpc-challengers--prihaan-singhi.jpg"
    },
    {
     "name": "Veer Vanigota",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/mpc-challengers--veer-vanigota.jpg"
    }
   ]
  },
@@ -167,55 +204,68 @@
   "players": [
    {
     "name": "Keerthan Y Jain",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/titans--keerthan-y-jain.jpg"
    },
    {
     "name": "Darshan Mutha",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/titans--darshan-mutha.jpg"
    },
    {
     "name": "Manalp Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/titans--manalp-jain.jpg"
    },
    {
     "name": "Kiaan Gadiya",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/titans--kiaan-gadiya.jpg"
    },
    {
     "name": "Pravesh Bandamutha",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/titans--pravesh-bandamutha.jpg"
    },
    {
     "name": "Ryan Singhi",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/titans--ryan-singhi.jpg"
    },
    {
     "name": "Nivaan Gadiya",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/titans--nivaan-gadiya.jpg"
    },
    {
     "name": "Priyav Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/titans--priyav-jain.jpg"
    },
    {
     "name": "Advik Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/titans--advik-jain.jpg"
    },
    {
     "name": "Dhwanit Nagori",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/titans--dhwanit-nagori.jpg"
    },
    {
     "name": "Arham Doshi Chopra",
-    "role": "Bat"
+    "role": "Bat",
+    "photo": "players/kids/titans--arham-doshi-chopra.jpg"
    },
    {
     "name": "Nikunj Gadiya",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/titans--nikunj-gadiya.jpg"
    },
    {
     "name": "Prayaan Jain",
-    "role": "AR"
+    "role": "AR",
+    "photo": "players/kids/titans--prayaan-jain.jpg"
    }
   ]
  }
