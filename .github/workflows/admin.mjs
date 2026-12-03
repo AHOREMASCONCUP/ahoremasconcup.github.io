@@ -124,6 +124,27 @@ if (ACTION === "real-setup") {
   }
   await call("PATCH", `${api}/tournament/main?updateMask.fieldPaths=teams`, { fields: { teams: enc(tour.teams) } });
   console.log(`::notice title=Squads::${total} players loaded into ${SQ.length} teams: ${SQ.map(s => s.team + " " + s.players.length).join(", ")}`);
+} else if (ACTION === "kids-fixtures") {
+  // Kids cup (3 Dec 2026 decision): Kothari XI is now MIOT, 10 overs a side, 4 league matches on Sat 5 Dec at National
+  // College Ground (reporting 9:00 AM). The final (13 Dec, APS Ground) is added by the scorer with New match.
+  const tdoc = await call("GET", `${api}/ktournament/main`);
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : v.nullValue === null ? null : null));
+  const k = dec({ mapValue: { fields: tdoc.fields } });
+  const norm = x => String(x || "").trim().toUpperCase();
+  k.teams.forEach(t => { if (norm(t.name) === "KOTHARI XI" || norm(t.name) === "MIOT") t.name = "MIOT MAVERICKS"; });
+  // Squads from squads-kids.json (official squad sheet); ids kept for any player already present
+  const SQ = JSON.parse(fs.readFileSync(".github/workflows/squads-kids.json", "utf8"));
+  for (const s of SQ) { const tm = k.teams.find(t => norm(t.name) === s.team); if (!tm) throw new Error("kids team missing: " + s.team); const old = tm.players || [];
+    tm.players = s.players.map(p => { const o = old.find(x => norm(x.name) === norm(p.name)); return { id: o ? o.id : uidGen("p"), name: p.name, role: p.role }; }); }
+  const id = n => { const t = k.teams.find(x => norm(x.name) === n); if (!t) throw new Error("kids team missing: " + n); return t.id; };
+  const live = []; for (const n of await listIds("kmatches")) { const d = await call("GET", `${api}/${n.split("/documents/")[1]}`); const st = d.fields?.status?.stringValue; if (st && !["scheduled", "setup"].includes(st)) live.push(n); }
+  if (live.length) throw new Error("kids matches already started; refusing");
+  const rows = [["TITANS", "MPC CHALLENGERS"], ["MIOT MAVERICKS", "YOUNG FIGHTERS"], ["TITANS", "MIOT MAVERICKS"], ["MPC CHALLENGERS", "YOUNG FIGHTERS"]];
+  const w = [...(await listIds("kmatches")).map(n => ({ delete: n })), ...(await listIds("kpolls")).map(n => ({ delete: n }))];
+  w.push({ update: { name: `${root}/ktournament/main`, fields: enc({ teams: k.teams, overs: 10 }).mapValue.fields }, updateMask: { fieldPaths: ["teams", "overs"] } });
+  rows.forEach(([a, b], i) => { const mid = uidGen("m"); w.push({ update: { name: `${root}/kmatches/${mid}`, fields: enc({ id: mid, no: i + 1, stage: "A", a: id(a), b: id(b), status: "scheduled", inn: [], result: "", winner: null, overs: 10, when: "2026-12-05T09:00:00+05:30", pitch: "National College Ground", upd: Date.now() }).mapValue.fields } }); });
+  await commit(w);
+  console.log(`::notice title=Kids fixtures::MIOT Mavericks, overs 10, squads ${k.teams.map(t => t.name + " " + (t.players || []).length).join(", ")}, ${rows.length} matches: ` + rows.map((r, i) => `M${i + 1} ${r[0]} v ${r[1]}`).join(" · "));
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.

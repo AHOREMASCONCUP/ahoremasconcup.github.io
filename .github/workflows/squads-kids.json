@@ -1,0 +1,222 @@
+[
+ {
+  "team": "YOUNG FIGHTERS",
+  "players": [
+   {
+    "name": "Kalp Gadiya",
+    "role": "AR"
+   },
+   {
+    "name": "Manan Dugar",
+    "role": "AR"
+   },
+   {
+    "name": "Vansh Kataria",
+    "role": "Bat"
+   },
+   {
+    "name": "Atiksh Folamutha",
+    "role": "AR"
+   },
+   {
+    "name": "Vivaan Singhi",
+    "role": "AR"
+   },
+   {
+    "name": "Sameet Bagrecha",
+    "role": "Bowl"
+   },
+   {
+    "name": "Heyan Kothari",
+    "role": "Bat"
+   },
+   {
+    "name": "Hriyan Kothari",
+    "role": "AR"
+   },
+   {
+    "name": "Mitansh Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Namit Chopra",
+    "role": "AR"
+   },
+   {
+    "name": "Samarth Kothari",
+    "role": "AR"
+   },
+   {
+    "name": "Evaan Chopra",
+    "role": "AR"
+   }
+  ]
+ },
+ {
+  "team": "MIOT MAVERICKS",
+  "players": [
+   {
+    "name": "Param Kataria",
+    "role": "AR"
+   },
+   {
+    "name": "Hiyan Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Aadit Talawat",
+    "role": "AR"
+   },
+   {
+    "name": "Chayan Chopra",
+    "role": "AR"
+   },
+   {
+    "name": "Dhir Gadiya (#4)",
+    "role": "Bat"
+   },
+   {
+    "name": "Dhir Gadiya (#45)",
+    "role": "Bowl"
+   },
+   {
+    "name": "Dhruv Jain Gadiya",
+    "role": "Bat"
+   },
+   {
+    "name": "Parv Gadiya",
+    "role": "Bat"
+   },
+   {
+    "name": "Jainil Jain Gadiya",
+    "role": "Bat"
+   },
+   {
+    "name": "Mann Banda Mutha",
+    "role": "AR"
+   },
+   {
+    "name": "Mivan (Kalp) Kataria",
+    "role": "AR"
+   },
+   {
+    "name": "Ridhaan Nagori",
+    "role": "AR"
+   }
+  ]
+ },
+ {
+  "team": "MPC CHALLENGERS",
+  "players": [
+   {
+    "name": "Dheer Sonwadia",
+    "role": "Bowl"
+   },
+   {
+    "name": "Laksh Dugar",
+    "role": "AR"
+   },
+   {
+    "name": "Kavish Kataria",
+    "role": "Bat"
+   },
+   {
+    "name": "Pakshal Gadiya",
+    "role": "AR"
+   },
+   {
+    "name": "Dhruv Gadiya",
+    "role": "AR"
+   },
+   {
+    "name": "Kiyaan Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Divit Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Latik Talawat",
+    "role": "AR"
+   },
+   {
+    "name": "Ridhaan Chopra",
+    "role": "AR"
+   },
+   {
+    "name": "Ayansh Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Dhwaj Kataria",
+    "role": "Bat"
+   },
+   {
+    "name": "Prihaan Singhi",
+    "role": "Bat"
+   },
+   {
+    "name": "Veer Vanigota",
+    "role": "AR"
+   }
+  ]
+ },
+ {
+  "team": "TITANS",
+  "players": [
+   {
+    "name": "Keerthan Y Jain",
+    "role": "Bat"
+   },
+   {
+    "name": "Darshan Mutha",
+    "role": "AR"
+   },
+   {
+    "name": "Manalp Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Kiaan Gadiya",
+    "role": "Bat"
+   },
+   {
+    "name": "Pravesh Bandamutha",
+    "role": "Bat"
+   },
+   {
+    "name": "Ryan Singhi",
+    "role": "Bat"
+   },
+   {
+    "name": "Nivaan Gadiya",
+    "role": "Bat"
+   },
+   {
+    "name": "Priyav Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Advik Jain",
+    "role": "AR"
+   },
+   {
+    "name": "Dhwanit Nagori",
+    "role": "AR"
+   },
+   {
+    "name": "Arham Doshi Chopra",
+    "role": "Bat"
+   },
+   {
+    "name": "Nikunj Gadiya",
+    "role": "AR"
+   },
+   {
+    "name": "Prayaan Jain",
+    "role": "AR"
+   }
+  ]
+ }
+]
