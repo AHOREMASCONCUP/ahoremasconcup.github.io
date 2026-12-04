@@ -155,6 +155,14 @@ if (ACTION === "real-setup") {
     tm.players = s.players.map(p => { const o = old.find(x => norm(x.name) === norm(p.name)); const r = { id: o ? o.id : uidGen("p"), name: p.name, role: p.role }; if (p.photo) r.photo = p.photo; return r; }); }
   await call("PATCH", `${api}/ktournament/main?updateMask.fieldPaths=teams`, { fields: { teams: enc(k.teams) } });
   console.log(`::notice title=Kids squads::${k.teams.map(t => t.name + " " + t.players.length + " (" + t.players.filter(p => p.photo).length + " photos)").join(", ")}`);
+} else if (ACTION === "kids-check") {
+  // Read-only match-day check of the kids cup: squads, photos, fixtures.
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const nm = Object.fromEntries(t.teams.map(x => [x.id, x.name]));
+  console.log(`::notice title=Kids setup::overs ${t.overs}, xi ${t.xi ?? "default"}, stage ${t.stage ?? "-"} | ${t.teams.map(x => `${x.name} grp ${x.group ?? "-"} ${x.players.length}p/${x.players.filter(p => p.photo).length}ph`).join(" | ")}`);
+  const ms = []; for (const n of await listIds("kmatches")) ms.push(dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }));
+  ms.sort((a, b) => a.no - b.no);
+  console.log(`::notice title=Kids matches (${ms.length})::${ms.map(m => `#${m.no} ${m.stage} ${nm[m.a] ?? "??" + m.a} v ${nm[m.b] ?? "??" + m.b} ${m.status} ${m.overs}ov ${m.when} ${m.pitch} inn${(m.inn || []).length}`).join(" || ")}`);
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
