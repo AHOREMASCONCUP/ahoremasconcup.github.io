@@ -183,6 +183,26 @@ if (ACTION === "real-setup") {
   for (const n of await listIds("kmatches")) { const d = dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }); if (d.no !== 2) continue;
     const s = JSON.stringify({ ...d, inn: (d.inn || []).map(i => ({ ...i, balls: undefined })) }); console.log("::notice title=M2 meta::" + s.slice(0, 3000));
     (d.inn || []).forEach((i, k) => console.log(`::notice title=M2 inn${k} balls::` + JSON.stringify(i.balls).slice(0, 6000))); }
+} else if (ACTION === "kids-fix2") {
+  // Match 2 fixes asked on match day: (1) YF captain Manan was scored as Evaan Chopra -> add Manan, move Evaan's entries to him;
+  // (2) 1st innings: swap the bowlers of over 1 and over 2 (incl. the caught-and-bowled fielder in over 2).
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } });
+  const yf = t.teams.find(x => x.name === "YOUNG FIGHTERS"); const EV = "pv7yvjztul";
+  let man = yf.players.find(p => p.name === "Manan (Captain)");
+  if (!man) { man = { id: uidGen("p"), name: "Manan (Captain)", role: "AR" }; yf.players.push(man);
+    await call("PATCH", `${api}/ktournament/main?updateMask.fieldPaths=teams`, { fields: { teams: enc(t.teams) } }); }
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = dec({ mapValue: { fields: (await call("GET", `${api}/${path}`)).fields } }); if (d.no !== 2) continue;
+    let moved = 0; const sw = x => { if (x === EV) { moved++; return man.id } return x };
+    for (const inn of d.inn) { inn.balls.forEach(b => { b.s = sw(b.s); b.ns = sw(b.ns); b.bw = sw(b.bw); if (b.w) { b.w.out = sw(b.w.out); b.w.f = sw(b.w.f) } });
+      if (inn.cur) for (const k of ["s", "ns", "bw"]) inn.cur[k] = sw(inn.cur[k]); if (inn.open) inn.open = inn.open.map(sw); }
+    for (const k in d.xi) d.xi[k] = d.xi[k].map(x => x === EV ? man.id : x);
+    // swap over 1 / over 2 bowlers, innings 1
+    const i0 = d.inn[0]; let legal = 0; const ov = i0.balls.map(b => { const o = Math.floor(legal / 6); if (b.t !== "wd" && b.t !== "nb") legal++; return o; });
+    const b1 = i0.balls.find((b, i) => ov[i] === 0).bw, b2 = i0.balls.find((b, i) => ov[i] === 1).bw; let swapped = 0;
+    i0.balls.forEach((b, i) => { if (ov[i] > 1) return; const x = y => y === b1 ? b2 : y === b2 ? b1 : y; b.bw = x(b.bw); if (b.w && b.w.f && (b.w.f === b1 || b.w.f === b2)) b.w.f = x(b.w.f); swapped++; });
+    await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=xi&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), xi: enc(d.xi), upd: enc(Date.now()) } });
+    console.log(`::notice title=Fix M2::Manan added (${man.id}), ${moved} Evaan entries moved; overs 1-2 bowlers swapped (${b1} <-> ${b2}) on ${swapped} balls`); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
