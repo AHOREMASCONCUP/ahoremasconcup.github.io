@@ -334,6 +334,15 @@ if (ACTION === "real-setup") {
         if (b.w) { W++; B(b.w.out); bat[b.w.out][2] = b.w.k; if (b.w.k !== "ro" && b.w.k !== "x") bw[b.bw][2]++ } });
       console.log(`::notice title=M${d.no} inn${k + 1} ${tn[inn.bat]} ${R}/${W} (${Math.floor(L / 6)}.${L % 6})::BAT ` + ord.map(x => `${nm[x]} ${bat[x][0]}(${bat[x][1]})${bat[x][2] ? " " + bat[x][2] : ""}`).join(", ") + " || BOWL " + Object.entries(bw).map(([x, v]) => `${nm[x]} ${Math.floor(v[0] / 6)}.${v[0] % 6}-${v[1]}-${v[2]}`).join(", ") + " || OVERS " + O.map((o, i) => `${i + 1}:${nm[o.bw].split(" ")[0]}[${o.s.join(" ")}]`).join(" "));
     }); }
+} else if (ACTION === "kids-m3") {
+  // Enter Match 3 (Titans v MIOT) from the paper scorebook. Refuses if the app already has balls for it.
+  const M3 = JSON.parse(fs.readFileSync(".github/workflows/m3.json", "utf8"));
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = await call("GET", `${api}/${path}`); if (+d.fields.no.integerValue !== 3) continue;
+    const has = (d.fields.inn?.arrayValue?.values || []).some(v => (v.mapValue.fields.balls?.arrayValue?.values || []).length);
+    if (has) throw new Error("Match 3 already has balls in the app - not overwriting");
+    const f = {}; for (const [k, v] of Object.entries(M3)) f[k] = enc(v); f.upd = enc(Date.now());
+    await call("PATCH", `${api}/${path}?` + [...Object.keys(f)].map(k => "updateMask.fieldPaths=" + k).join("&"), { fields: f });
+    console.log("::notice title=Match 3::Entered from scorebook: " + M3.result); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
