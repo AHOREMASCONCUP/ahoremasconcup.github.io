@@ -203,6 +203,12 @@ if (ACTION === "real-setup") {
     i0.balls.forEach((b, i) => { if (ov[i] > 1) return; const x = y => y === b1 ? b2 : y === b2 ? b1 : y; b.bw = x(b.bw); if (b.w && b.w.f && (b.w.f === b1 || b.w.f === b2)) b.w.f = x(b.w.f); swapped++; });
     await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=xi&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), xi: enc(d.xi), upd: enc(Date.now()) } });
     console.log(`::notice title=Fix M2::Manan added (${man.id}), ${moved} Evaan entries moved; overs 1-2 bowlers swapped (${b1} <-> ${b2}) on ${swapped} balls`); }
+} else if (ACTION === "kids-bat2") {
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const nm = {}; t.teams.forEach(x => x.players.forEach(p => nm[p.id] = p.name));
+  for (const n of await listIds("kmatches")) { const d = dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }); if (d.no !== 2) continue;
+    d.inn.forEach((inn, k) => { const bat = {}, bw = {}; inn.balls.forEach(b => { if (b.t !== "wd") { bat[b.s] = bat[b.s] || [0, 0, ""]; bat[b.s][0] += b.t === "run" || b.t === "nb" ? (b.t === "nb" ? (b.bat || 0) : b.r || 0) : 0; bat[b.s][1]++ } if (b.w) { bat[b.w.out] = bat[b.w.out] || [0, 0, ""]; bat[b.w.out][2] = "OUT " + b.w.k } bw[b.bw] = (bw[b.bw] || 0) + 1 });
+      console.log(`::notice title=M2 inn${k + 1} batting::` + Object.entries(bat).map(([i, v]) => `${nm[i] || i} ${v[0]}(${v[1]}) ${v[2]}`).join(" | ") + " || cur " + [inn.cur?.s, inn.cur?.ns].map(i => nm[i] || i).join(", ") + " || bowlers " + Object.entries(bw).map(([i, v]) => `${nm[i] || i}:${v}`).join(", ")) }); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
