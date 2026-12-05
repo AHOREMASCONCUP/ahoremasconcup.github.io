@@ -270,6 +270,15 @@ if (ACTION === "real-setup") {
     console.log("::notice title=M2 result::" + d.result);
     d.inn.forEach((inn, k) => { let legal = 0; const O = []; inn.balls.forEach((b, i) => { const o = Math.floor(legal / 6); if (b.t !== "wd" && b.t !== "nb") legal++; (O[o] = O[o] || []).push(`${nm[b.bw].split(" ")[0]}:${b.t === "run" ? b.r : b.t + (b.r ? "+" + b.r : "")}${b.w ? "W" : ""}#${i}`) });
       console.log(`::notice title=M2 inn${k + 1} overs::` + O.map((x, i) => `O${i + 1} ` + x.join(" ")).join(" || ")) }); }
+} else if (ACTION === "kids-fix2d") {
+  // Match 2, YF innings over 10: Mivan bowled the first 3 legal balls, Chayan Chopra finished the over (last 3 balls).
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const MIV = "pv7yviq751", CHA = "pv7yv7ijla";
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = dec({ mapValue: { fields: (await call("GET", `${api}/${path}`)).fields } }); if (d.no !== 2) continue;
+    const B = d.inn[0].balls; if (B.length !== 87 || ![83, 84, 85, 86].every(i => B[i].bw === MIV) || B[84].r !== 2) throw new Error("over 10 not as expected");
+    [84, 85, 86].forEach(i => B[i].bw = CHA);
+    await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
+    console.log("::notice title=Fix M2::Over 10 split: Mivan 9.1-9.3, Chayan 9.4-9.6"); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.

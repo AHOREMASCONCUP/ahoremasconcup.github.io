@@ -729,7 +729,7 @@ function feedHtml(m){
     const flush=(complete)=>{if(!cur.length)return;const bw=cur[0].b.bw;const bs=cur.map(e=>e.b);const ovRuns=bs.reduce((a,b)=>a+ballRuns(b),0),ovWk=bs.filter(b=>validW(b)).length;
       const lastB=last(cur).b;const batters=[lastB.s,lastB.ns].filter(Boolean).map(id=>{const x=bat[id]||{r:0,b:0};return`${esc(pname(id))} ${x.r} (${x.b})`}).join(" · ");
       const bowlRuns=bs.reduce((a,b)=>a+(b.t==="bye"||b.t==="lb"?0:ballRuns(b)),0);const bowlTot=st.bowl[bw]||{l:0,r:0,w:0};
-      blocks.push({ii,ovNo,complete,bw,ovRuns,ovWk,scoreAfter,wkAfter,batters,bowlRuns,bowlTot,balls:cur.slice().reverse(),bat:tmeta(inn.bat).short});cur=[]};
+      const bws=[...new Set(bs.map(b=>b.bw))];blocks.push({ii,ovNo,complete,bw,bws,ovRuns,ovWk,scoreAfter,wkAfter,batters,bowlRuns,bowlTot,balls:cur.slice().reverse(),bat:tmeta(inn.bat).short});cur=[]};
     inn.balls.forEach((b,idx)=>{const before=st.log[idx];runs+=ballRuns(b);if(validW(b))wk++;
       const bt=bat[b.s]||(bat[b.s]={r:0,b:0});if(b.t==="run"||b.t==="nb")bt.r+=b.r;if(b.t!=="wd")bt.b++;
       cur.push(before);scoreAfter=runs;wkAfter=wk;
@@ -740,8 +740,8 @@ function feedHtml(m){
   const recent=blocks.slice(-4).reverse();
   return`<div><div class="label">Ball by ball</div><div class="feed">${recent.map(o=>`
     <div class="ovhead${o.complete?"":" open"}"><div class="ovh1"><span><b>${o.complete?"End of over "+o.ovNo:"Over "+o.ovNo}</b> · ${o.ovRuns} run${o.ovRuns===1?"":"s"}${o.ovWk?` · ${o.ovWk} wkt`:""}</span><b class="sc">${esc(o.bat)} ${o.scoreAfter}/${o.wkAfter}</b></div>
-    <div class="ovh2"><span>${o.batters}</span><span>${esc(pname(o.bw))} ${o.bowlTot.w}-${o.bowlTot.r} (${ovs(o.bowlTot.l)})</span></div></div>
-    ${o.balls.map(e=>{const ms=msByBall.get(e.b);return`<div class="row${validW(e.b)?" wk":""}${ms?" ms":""}"><span class="ov">${e.lab}</span>${chip(e.b)}<span class="txt">${feedText(e.b)}${ms?ms.map(x=>`<span class="msl">${MS_ICON[x.type]} ${esc(x.text)}</span>`).join(""):""}</span></div>`}).join("")}`).join("")}</div>${blocks.length>4?`<p class="kv">Showing the last 4 overs. Full details are in the scorecard.</p>`:""}</div>`;
+    <div class="ovh2"><span>${o.batters}</span><span>${o.bws.length>1?o.bws.map(id=>esc(pname(id))).join(" + ")+" (split over)":`${esc(pname(o.bw))} ${o.bowlTot.w}-${o.bowlTot.r} (${ovs(o.bowlTot.l)})`}</span></div></div>
+    ${o.balls.map((e,k)=>{const ms=msByBall.get(e.b);const prev=o.balls[k+1];const chg=prev&&prev.b.bw!==e.b.bw?`<div class="row bwchg"><span class="ov"></span><span class="txt">🔁 <b>Bowler change mid-over:</b> ${esc(pname(prev.b.bw))} → ${esc(pname(e.b.bw))}</span></div>`:"";return`<div class="row${validW(e.b)?" wk":""}${ms?" ms":""}"><span class="ov">${e.lab}</span>${chip(e.b)}<span class="txt">${feedText(e.b)}${ms?ms.map(x=>`<span class="msl">${MS_ICON[x.type]} ${esc(x.text)}</span>`).join(""):""}</span></div>${chg}`}).join("")}`).join("")}</div>${blocks.length>4?`<p class="kv">Showing the last 4 overs. Full details are in the scorecard.</p>`:""}</div>`;
 }
 function cardHtml(m,i,open){
   const inn=m.inn[i],st=innStats(inn),live=m.status==="live"&&!inn.closed;

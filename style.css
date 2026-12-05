@@ -443,3 +443,7 @@ ul.rules li::marker{color:var(--gold)}
 .pts .tn{white-space:normal}
 .pts .tsp{white-space:normal;display:block}
 .pts td.n{min-width:0}
+
+/* Mid-over bowler change marker */
+.row.bwchg{background:rgba(255,199,44,.12);border-left:3px solid var(--gold,#FFC72C)}
+.row.bwchg .txt{font-size:.9em}
