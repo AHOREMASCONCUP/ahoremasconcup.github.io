@@ -216,6 +216,17 @@ if (ACTION === "real-setup") {
     console.log(`::notice title=M1 status::${d.status} ${d.result} inn ${d.inn.length}`);
     d.inn.forEach((inn, k) => { let legal = 0; const w = []; inn.balls.forEach((b, i) => { const o = Math.floor(legal / 6), bl = legal % 6 + 1; if (b.t !== "wd" && b.t !== "nb") legal++; if (b.w) w.push(`${o}.${bl} [${i}] ${nm[b.bw]} -> ${nm[b.w.out]} kind=${b.w.k}${b.w.f ? " f=" + nm[b.w.f] : ""}`) });
       console.log(`::notice title=M1 inn${k + 1} wickets::` + w.join(" | ")) }); }
+} else if (ACTION === "kids-fix1") {
+  // Match 1, 2nd innings, over 9 as given by organiser: 8.3 Pravesh bowled; 8.4 dot to Arham; 8.5 Arham bowled; 8.6 dot (8.2 mode pending).
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = dec({ mapValue: { fields: (await call("GET", `${api}/${path}`)).fields } }); if (d.no !== 1) continue;
+    const B = d.inn[1].balls; const [b3, b4, b5, b6] = [B[54], B[55], B[56], B[57]];
+    if (!(b3.w && b3.w.k === "x" && b4.w && b4.w.k === "b" && !b5.w && !b6.w && b4.bw === b5.bw)) throw new Error("over 9 not as expected: " + JSON.stringify([b3, b4, b5, b6]));
+    const arham = b4.s; b3.w.k = "b";
+    B[55] = { t: "run", r: 0, s: arham, ns: b4.ns, bw: b4.bw };
+    B[56] = { t: "run", r: 0, s: arham, ns: b4.ns, bw: b4.bw, w: { k: "b", out: arham } };
+    await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
+    console.log("::notice title=Fix M1::8.3 bowled, 8.4 dot to Arham, 8.5 Arham bowled, 8.6 dot"); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
