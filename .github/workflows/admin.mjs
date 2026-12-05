@@ -209,6 +209,13 @@ if (ACTION === "real-setup") {
   for (const n of await listIds("kmatches")) { const d = dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }); if (d.no !== 2) continue;
     d.inn.forEach((inn, k) => { const bat = {}, bw = {}; inn.balls.forEach(b => { if (b.t !== "wd") { bat[b.s] = bat[b.s] || [0, 0, ""]; bat[b.s][0] += b.t === "run" || b.t === "nb" ? (b.t === "nb" ? (b.bat || 0) : b.r || 0) : 0; bat[b.s][1]++ } if (b.w) { bat[b.w.out] = bat[b.w.out] || [0, 0, ""]; bat[b.w.out][2] = "OUT " + b.w.k } bw[b.bw] = (bw[b.bw] || 0) + 1 });
       console.log(`::notice title=M2 inn${k + 1} batting::` + Object.entries(bat).map(([i, v]) => `${nm[i] || i} ${v[0]}(${v[1]}) ${v[2]}`).join(" | ") + " || cur " + [inn.cur?.s, inn.cur?.ns].map(i => nm[i] || i).join(", ") + " || bowlers " + Object.entries(bw).map(([i, v]) => `${nm[i] || i}:${v}`).join(", ")) }); }
+} else if (ACTION === "kids-wk1") {
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const nm = {}; t.teams.forEach(x => x.players.forEach(p => nm[p.id] = p.name));
+  for (const n of await listIds("kmatches")) { const d = dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }); if (d.no !== 1) continue;
+    console.log(`::notice title=M1 status::${d.status} ${d.result} inn ${d.inn.length}`);
+    d.inn.forEach((inn, k) => { let legal = 0; const w = []; inn.balls.forEach((b, i) => { const o = Math.floor(legal / 6), bl = legal % 6 + 1; if (b.t !== "wd" && b.t !== "nb") legal++; if (b.w) w.push(`${o}.${bl} [${i}] ${nm[b.bw]} -> ${nm[b.w.out]} kind=${b.w.k}${b.w.f ? " f=" + nm[b.w.f] : ""}`) });
+      console.log(`::notice title=M1 inn${k + 1} wickets::` + w.join(" | ")) }); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
