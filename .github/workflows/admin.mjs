@@ -163,6 +163,10 @@ if (ACTION === "real-setup") {
   const ms = []; for (const n of await listIds("kmatches")) ms.push(dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }));
   ms.sort((a, b) => a.no - b.no);
   console.log(`::notice title=Kids matches (${ms.length})::${ms.map(m => `#${m.no} ${m.stage} ${nm[m.a] ?? "??" + m.a} v ${nm[m.b] ?? "??" + m.b} ${m.status} ${m.overs}ov ${m.when} ${m.pitch} inn${(m.inn || []).length}`).join(" || ")}`);
+} else if (ACTION === "kids-xi") {
+  // Kids: whole squad can play. Set players-per-side max to the biggest squad (13).
+  await call("PATCH", `${api}/ktournament/main?updateMask.fieldPaths=xi`, { fields: { xi: { integerValue: "13" } } });
+  console.log("::notice title=Kids XI::Players per side max set to 13");
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
