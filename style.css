@@ -447,3 +447,13 @@ ul.rules li::marker{color:var(--gold)}
 /* Mid-over bowler change marker */
 .row.bwchg{background:rgba(255,199,44,.12);border-left:3px solid var(--gold,#FFC72C)}
 .row.bwchg .txt{font-size:.9em}
+
+/* Scorecard section headings */
+.sch{font-weight:800;font-size:13px;color:var(--gold,#FFC72C);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
+/* Scorecard: fit all columns on a phone without sideways scrolling */
+.card .in{padding:0 8px 12px}
+.card .tbl table{width:100%;font-size:13px}
+.card .tbl th,.card .tbl td{padding:7px 4px}
+.card .tbl th:first-child,.card .tbl td:first-child{padding-left:8px}
+.card .tbl td:first-child{min-width:0;white-space:normal;width:44%}
+.card .tbl .how{min-width:0;font-size:11px}

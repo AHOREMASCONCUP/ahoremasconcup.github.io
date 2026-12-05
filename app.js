@@ -53,7 +53,7 @@ function tmeta(id){const t=teamOf(id);if(!t)return{name:"TBD",color:"#64748B",lo
 function badge(id,size){const m=tmeta(id);const sz=size||32;
   return m.logo?`<img class="badge" src="${esc(m.logo)}" alt="" width="${sz}" height="${sz}" style="--sz:${sz}px" onerror="this.outerHTML='<span class=badge style=\'--sz:${sz}px;background:${m.color}\'>${esc(m.initials)}</span>'">`
     :`<span class="badge" style="--sz:${sz}px;background:${m.color}">${esc(m.initials)}</span>`}
-const teamLine=(id,cls,sp)=>{const s=sp&&tmeta(id).sponsor;return`<span class="tl ${cls||""}" data-act="team" data-id="${id}">${badge(id,26)}<span class="tn">${esc(tname(id))}${s?`<span class="tsp">${esc(s)}</span>`:""}</span></span>`};
+const teamLine=(id,cls,sp,noLink)=>{const s=sp&&tmeta(id).sponsor;return`<span class="tl ${cls||""}"${noLink?"":` data-act="team" data-id="${id}"`}>${badge(id,26)}<span class="tn">${esc(tname(id))}${s?`<span class="tsp">${esc(s)}</span>`:""}</span></span>`};
 function pteam(id){for(const t of T?.teams||[])if(t.players.some(p=>p.id===id))return t.id;return null}
 const isLegal=b=>b.t!=="wd"&&b.t!=="nb";
 const ovs=l=>Math.floor(l/6)+"."+(l%6);
@@ -751,12 +751,12 @@ function cardHtml(m,i,open){
   const exT=st.ex.wd+st.ex.nb+st.ex.b+st.ex.lb;
   const bowl=st.bowlOrder.map(id=>{const b=st.bowl[id];return`<tr><td class="n"><span class="plink" data-act="player" data-id="${id}">${esc(pname(id))}</span></td><td>${ovs(b.l)}</td><td>${b.r}</td><td><b>${b.w}</b></td><td>${rate(b.r,b.l)}</td><td>${b.wd}/${b.nb}</td></tr>`}).join("");
   return`<details class="card"${open?" open":""}><summary><span>${esc(tname(inn.bat))} · ${i===0?"1st":"2nd"} innings</span><span class="sc">${st.runs}/${st.wk} <span class="muted small">(${ovs(st.legal)})</span></span></summary><div class="in">
-  <div class="tbl"><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>${bat||`<tr><td colspan="6" class="muted">No balls bowled yet</td></tr>`}
+  <div class="sch">${esc(tname(inn.bat))} batting</div><div class="tbl"><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>${bat||`<tr><td colspan="6" class="muted">No balls bowled yet</td></tr>`}
   <tr><td>Extras <span class="how">wd ${st.ex.wd}, nb ${st.ex.nb}, b ${st.ex.b}${st.ex.lb?", lb "+st.ex.lb:""}</span></td><td>${exT}</td><td colspan="4"></td></tr>
   <tr class="tot"><td>Total</td><td>${st.runs}/${st.wk}</td><td colspan="4" class="muted">${ovs(st.legal)} ov · RR ${rate(st.runs,st.legal)}</td></tr></tbody></table></div>
   ${yet.length?`<div class="kv"><b>Yet to bat:</b> ${yet.join(", ")}</div>`:""}
   ${st.fow.length?`<div class="kv"><b>Fall of wickets:</b> ${st.fow.map(f=>`${f.r}-${f.n} (${esc(pname(f.id))}, ${f.ov})`).join(", ")}</div>`:""}
-  <div class="tbl"><table><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th><th>Wd/Nb</th></tr></thead><tbody>${bowl||`<tr><td colspan="6" class="muted">—</td></tr>`}</tbody></table></div>
+  <div class="sch">${esc(tname(inn.bowl))} bowling</div><div class="tbl"><table><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th><th>Wd/Nb</th></tr></thead><tbody>${bowl||`<tr><td colspan="6" class="muted">—</td></tr>`}</tbody></table></div>
   </div></details>`;
 }
 function shareText(m){
@@ -772,6 +772,8 @@ function shareBtn(m){return`<a class="btn sm wa" href="https://wa.me/?text=${enc
 function msStrip(m){const l=milestones(m);if(!l.length)return"";
   return`<div><div class="label">Milestones</div><div class="mslist">${l.slice().reverse().map(x=>`<span class="msc"><span>${MS_ICON[x.type]}</span>${esc(x.text)}</span>`).join("")}</div></div>`}
 function matchDetail(m){
+  const card=m.inn.length?`<div class="label">Scorecard</div>`+m.inn.map((_,i)=>cardHtml(m,i,m.status==="done"||i===m.inn.length-1)).join(""):"";
+  if(m.status==="done")return`${boardHtml(m)}<div class="row-btns">${shareBtn(m)}${m.inn?.length?`<button class="btn sm" data-act="card" data-id="${m.id}">Result card image</button>`:""}</div>${card}${msStrip(m)}${feedHtml(m)}${m.super?`<div class="kv"><b>Super Over:</b> ${esc(m.super)}</div>`:""}`;
   return`${boardHtml(m)}<div class="row-btns">${shareBtn(m)}${m.status==="done"&&m.inn?.length?`<button class="btn sm" data-act="card" data-id="${m.id}">Result card image</button>`:""}</div>${msStrip(m)}${pollHtml(m)}${feedHtml(m)}
   ${m.inn.length?`<div class="label">Scorecard</div>`+m.inn.map((_,i)=>cardHtml(m,i,i===m.inn.length-1)).join(""):""}
   ${m.super?`<div class="kv"><b>Super Over:</b> ${esc(m.super)}</div>`:""}`;
@@ -814,7 +816,7 @@ function matchRow(m){
   const sc=id=>{const i=m.inn.findIndex(x=>x.bat===id);if(i<0)return"";const s=innStats(m.inn[i]);return`${s.runs}/${s.wk} (${ovs(s.legal)})`};
   const first=m.inn[0]?.bat||m.a,second=first===m.a?m.b:m.a;
   const win=m.winner&&m.winner!=="tie"&&m.winner!=="nr"?m.winner:null;
-  return`<div class="mrow"><button class="mlink" data-act="view" data-id="${m.id}"><div class="top"><span class="label">${esc(stageLabel(m))}${m.when&&m.status==="scheduled"?` · ${esc(fmtTime(m.when))}`:""}</span>${statusPill(m)}</div><div class="t${win===first?" w":""}">${teamLine(first,"")}<span>${sc(first)}</span></div><div class="t${win===second?" w":""}">${teamLine(second,"")}<span>${sc(second)}</span></div>${m.result?`<div class="res">${esc(m.result)}</div>`:""}</button>${m.status==="scheduled"?pollHtml(m):""}</div>`;
+  return`<div class="mrow"><button class="mlink" data-act="view" data-id="${m.id}"><div class="top"><span class="label">${esc(stageLabel(m))}${m.when&&m.status==="scheduled"?` · ${esc(fmtTime(m.when))}`:""}</span>${statusPill(m)}</div><div class="t${win===first?" w":""}">${teamLine(first,"",0,1)}<span>${sc(first)}</span></div><div class="t${win===second?" w":""}">${teamLine(second,"",0,1)}<span>${sc(second)}</span></div>${m.result?`<div class="res">${esc(m.result)}</div>`:""}</button>${m.status==="scheduled"?pollHtml(m):""}</div>`;
 }
 function matchesView(){
   if(!T)return liveView();
