@@ -339,7 +339,7 @@ if (ACTION === "real-setup") {
   const M3 = JSON.parse(fs.readFileSync(".github/workflows/m3.json", "utf8"));
   for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = await call("GET", `${api}/${path}`); if (+d.fields.no.integerValue !== 3) continue;
     const has = (d.fields.inn?.arrayValue?.values || []).some(v => (v.mapValue.fields.balls?.arrayValue?.values || []).length);
-    if (has) throw new Error("Match 3 already has balls in the app - not overwriting");
+    if (has && !String(d.fields.result?.stringValue || "").startsWith("MIOT MAVERICKS won by 8 wickets")) throw new Error("Match 3 already has balls in the app - not overwriting");
     const f = {}; for (const [k, v] of Object.entries(M3)) f[k] = enc(v); f.upd = enc(Date.now());
     await call("PATCH", `${api}/${path}?` + [...Object.keys(f)].map(k => "updateMask.fieldPaths=" + k).join("&"), { fields: f });
     console.log("::notice title=Match 3::Entered from scorebook: " + M3.result); }
