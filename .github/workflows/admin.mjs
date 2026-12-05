@@ -319,6 +319,21 @@ if (ACTION === "real-setup") {
     Object.assign(keep, { status: { stringValue: "scheduled" }, inn: { arrayValue: {} }, result: { stringValue: "" }, winner: { nullValue: null }, upd: { integerValue: String(Date.now()) } });
     await call("PATCH", `${api}/${path}`, { fields: keep });
     console.log(`::notice title=Reset::Match 3 reset (was ${f.status.stringValue}, ${(f.inn.arrayValue.values || []).length} innings)`); }
+} else if (ACTION === "kids-cards") {
+  // Read-only: compact batting/bowling card per innings for every kids match that has balls.
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const nm = {}, tn = {}; t.teams.forEach(x => { tn[x.id] = x.name; x.players.forEach(p => nm[p.id] = p.name) });
+  for (const n of await listIds("kmatches")) { const d = dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }); if (d.no < 3) continue;
+    console.log(`::notice title=M${d.no} ${tn[d.a]} v ${tn[d.b]}::status ${d.status} | ${d.result || ""} | upd ${new Date(d.upd).toISOString()}`);
+    (d.inn || []).forEach((inn, k) => { let R = 0, W = 0, L = 0; const bat = {}, ord = [], bw = {}; const B = x => { if (x && !bat[x]) { bat[x] = [0, 0, ""]; ord.push(x) } };
+      (inn.open || []).forEach(B); const O = [];
+      inn.balls.forEach(b => { B(b.s); B(b.ns); const o = Math.floor(L / 6); const r = b.t === "wd" || b.t === "nb" ? 1 + (b.r || 0) : (b.r || 0); R += r;
+        if (b.t === "run" || b.t === "nb") bat[b.s][0] += b.r || 0; if (b.t !== "wd") bat[b.s][1]++; if (b.t !== "wd" && b.t !== "nb") L++;
+        (O[o] = O[o] || { bw: b.bw, s: [] }).s.push((b.t === "run" ? String(b.r) : b.t + (b.r ? b.r : "")) + (b.w ? "W" : ""));
+        bw[b.bw] = bw[b.bw] || [0, 0, 0]; if (b.t !== "wd" && b.t !== "nb") bw[b.bw][0]++; if (b.t !== "bye" && b.t !== "lb") bw[b.bw][1] += r;
+        if (b.w) { W++; B(b.w.out); bat[b.w.out][2] = b.w.k; if (b.w.k !== "ro" && b.w.k !== "x") bw[b.bw][2]++ } });
+      console.log(`::notice title=M${d.no} inn${k + 1} ${tn[inn.bat]} ${R}/${W} (${Math.floor(L / 6)}.${L % 6})::BAT ` + ord.map(x => `${nm[x]} ${bat[x][0]}(${bat[x][1]})${bat[x][2] ? " " + bat[x][2] : ""}`).join(", ") + " || BOWL " + Object.entries(bw).map(([x, v]) => `${nm[x]} ${Math.floor(v[0] / 6)}.${v[0] % 6}-${v[1]}-${v[2]}`).join(", ") + " || OVERS " + O.map((o, i) => `${i + 1}:${nm[o.bw].split(" ")[0]}[${o.s.join(" ")}]`).join(" "));
+    }); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
