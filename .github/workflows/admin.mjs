@@ -311,6 +311,14 @@ if (ACTION === "real-setup") {
     const balls = d => ((d.fields.inn?.arrayValue?.values) || []).map(v => (v.mapValue.fields.balls?.arrayValue?.values || []).length);
     console.log(`::notice title=Match ${no}::now ${now.fields.status.stringValue} balls ${balls(now)} | at ${AT}: ${old.fields.status.stringValue} balls ${balls(old)}`);
     if (no === 4) { const f = old.fields; f.upd = { integerValue: String(Date.now()) }; await call("PATCH", `${api}/${path}`, { fields: f }); console.log("::notice title=Recovered::Match 4 restored"); } }
+} else if (ACTION === "kids-reset3") {
+  // Wipe kids Match 3 back to before the toss (asked by organiser on match day).
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = await call("GET", `${api}/${path}`); const f = d.fields;
+    if (+f.no.integerValue !== 3) continue;
+    const keep = {}; for (const k of ["id", "no", "stage", "a", "b", "overs", "when", "pitch"]) if (f[k]) keep[k] = f[k];
+    Object.assign(keep, { status: { stringValue: "scheduled" }, inn: { arrayValue: {} }, result: { stringValue: "" }, winner: { nullValue: null }, upd: { integerValue: String(Date.now()) } });
+    await call("PATCH", `${api}/${path}`, { fields: keep });
+    console.log(`::notice title=Reset::Match 3 reset (was ${f.status.stringValue}, ${(f.inn.arrayValue.values || []).length} innings)`); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
