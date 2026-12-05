@@ -787,7 +787,8 @@ function topCards(){const{bat,bowl}=tourStats();const b=Object.entries(bat).sort
 function liveView(){
   if(!T)return`<section><div class="empty"><strong>${KIDS?"Kids' matches will show here":"Scores start on 29 November"}</strong>${canScore?"Open Setup to add the ten teams and their squads.":"Live scores, scorecards, the points table and player stats appear here once the tournament begins."}</div></section>`;
   const list=Object.values(M);
-  const live=list.filter(m=>LIVE.includes(m.status)).sort((a,b)=>(b.upd||0)-(a.upd||0));
+  // Two matches can be live at once: keep a steady order (by match number) so the screen does not jump between them on every ball
+  const live=list.filter(m=>LIVE.includes(m.status)).sort((a,b)=>(a.no||99)-(b.no||99));
   const m=(ui.sel&&M[ui.sel])||live[0];
   if(m){
     const others=live.filter(x=>x.id!==m.id);
