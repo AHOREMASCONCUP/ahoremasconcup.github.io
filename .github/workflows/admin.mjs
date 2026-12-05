@@ -263,6 +263,13 @@ if (ACTION === "real-setup") {
     inn.balls.forEach((b, i) => { if (ov[i] === second) b.bw = one[0] });
     await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
     console.log(`::notice title=Fix M2 inn2::Over ${second + 1}: ${nm[three[0]]} -> ${nm[one[0]]}`); }
+} else if (ACTION === "kids-overs2") {
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const nm = {}; t.teams.forEach(x => x.players.forEach(p => nm[p.id] = p.name));
+  for (const n of await listIds("kmatches")) { const d = dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }); if (d.no !== 2) continue;
+    console.log("::notice title=M2 result::" + d.result);
+    d.inn.forEach((inn, k) => { let legal = 0; const O = []; inn.balls.forEach((b, i) => { const o = Math.floor(legal / 6); if (b.t !== "wd" && b.t !== "nb") legal++; (O[o] = O[o] || []).push(`${nm[b.bw].split(" ")[0]}:${b.t === "run" ? b.r : b.t + (b.r ? "+" + b.r : "")}${b.w ? "W" : ""}#${i}`) });
+      console.log(`::notice title=M2 inn${k + 1} overs::` + O.map((x, i) => `O${i + 1} ` + x.join(" ")).join(" || ")) }); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
