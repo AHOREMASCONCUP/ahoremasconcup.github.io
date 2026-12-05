@@ -5,7 +5,7 @@ on:
     # GitHub sometimes delays or drops a timed run; running often means a dropped one is covered by the next.
     # Unchanged data is skipped, so extra runs cost ~50 reads and save nothing new.
     - cron: "*/15 2-15 29 11 *"
-    - cron: "*/15 2-15 6,13 12 *"
+    - cron: "*/15 2-15 5,6,13 12 *"
     # Every night 11:00 PM IST, with a second attempt at 3:00 AM IST: full backup incl. fantasy and predictions
     - cron: "30 17 * * *"
     - cron: "30 21 * * *"
