@@ -294,6 +294,14 @@ if (ACTION === "real-setup") {
   const out = { ktournament: { main: dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }) }, kmatches: {} };
   for (const n of await listIds("kmatches")) { const id = n.split("/").pop(); out.kmatches[id] = dec({ mapValue: { fields: (await call("GET", `${api}/kmatches/${id}`)).fields } }); }
   fs.writeFileSync("dump.json", JSON.stringify(out)); console.log("::notice title=Export::" + Object.keys(out.kmatches).length + " matches");
+} else if (ACTION === "kids-reset4") {
+  // Wipe kids Match 4 back to before the toss (asked by organiser on match day).
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = await call("GET", `${api}/${path}`); const f = d.fields;
+    if (+f.no.integerValue !== 4) continue;
+    const keep = {}; for (const k of ["id", "no", "stage", "a", "b", "overs", "when", "pitch"]) if (f[k]) keep[k] = f[k];
+    Object.assign(keep, { status: { stringValue: "scheduled" }, inn: { arrayValue: {} }, result: { stringValue: "" }, winner: { nullValue: null }, upd: { integerValue: String(Date.now()) } });
+    await call("PATCH", `${api}/${path}`, { fields: keep });
+    console.log(`::notice title=Reset::Match 4 reset (was ${f.status.stringValue}, ${(f.inn.arrayValue.values || []).length} innings)`); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
