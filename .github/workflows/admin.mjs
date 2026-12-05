@@ -247,6 +247,21 @@ if (ACTION === "real-setup") {
     if (extra) for (const i of d.inn) i.balls.forEach(b => { for (const f of ["s", "ns", "bw"]) if (b[f] === extra.id) b[f] = EV; if (b.w) { if (b.w.out === extra.id) b.w.out = EV; if (b.w.f === extra.id) b.w.f = EV } });
     await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=xi&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), xi: enc(d.xi), upd: enc(Date.now()) } });
     console.log(`::notice title=Fix M2::Manan/Vansh swapped in YF batting (${k} balls); extra Manan removed: ${!!extra}`); }
+} else if (ACTION === "kids-fix2c") {
+  // Match 2, 2nd innings: the bowler with 3 overs gives his 2nd over to the bowler with 1 over.
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const nm = {}; t.teams.forEach(x => x.players.forEach(p => nm[p.id] = p.name));
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = dec({ mapValue: { fields: (await call("GET", `${api}/${path}`)).fields } }); if (d.no !== 2) continue;
+    const inn = d.inn[1]; let legal = 0; const ov = inn.balls.map(b => { const o = Math.floor(legal / 6); if (b.t !== "wd" && b.t !== "nb") legal++; return o; });
+    const byOver = []; inn.balls.forEach((b, i) => { byOver[ov[i]] = byOver[ov[i]] || b.bw });
+    const done = Math.floor(legal / 6); const cnt = {}; byOver.slice(0, done).forEach(b => cnt[b] = (cnt[b] || 0) + 1);
+    console.log("::notice title=M2 inn2 before::" + byOver.map((b, i) => `O${i + 1} ${nm[b]}`).join(", ") + ` | legal ${legal} | cur bowler ${nm[inn.cur?.bw]}`);
+    const three = Object.keys(cnt).filter(b => cnt[b] === 3), one = Object.keys(cnt).filter(b => cnt[b] === 1);
+    if (three.length !== 1 || one.length !== 1) throw new Error(`need exactly one 3-over and one 1-over bowler: 3=${three.map(b => nm[b])} 1=${one.map(b => nm[b])}`);
+    const second = byOver.map((b, i) => [b, i]).filter(([b]) => b === three[0])[1][1];
+    inn.balls.forEach((b, i) => { if (ov[i] === second) b.bw = one[0] });
+    await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
+    console.log(`::notice title=Fix M2 inn2::Over ${second + 1}: ${nm[three[0]]} -> ${nm[one[0]]}`); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
