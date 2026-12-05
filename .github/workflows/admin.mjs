@@ -167,6 +167,14 @@ if (ACTION === "real-setup") {
   // Kids: whole squad can play. Set players-per-side max to the biggest squad (13).
   await call("PATCH", `${api}/ktournament/main?updateMask.fieldPaths=xi`, { fields: { xi: { integerValue: "13" } } });
   console.log("::notice title=Kids XI::Players per side max set to 13");
+} else if (ACTION === "kids-reset1") {
+  // Wipe kids Match 1 back to before the toss (asked by organiser on match day).
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = await call("GET", `${api}/${path}`); const f = d.fields;
+    if (+f.no.integerValue !== 1) continue;
+    const keep = {}; for (const k of ["id", "no", "stage", "a", "b", "overs", "when", "pitch"]) if (f[k]) keep[k] = f[k];
+    Object.assign(keep, { status: { stringValue: "scheduled" }, inn: { arrayValue: {} }, result: { stringValue: "" }, winner: { nullValue: null }, upd: { integerValue: String(Date.now()) } });
+    await call("PATCH", `${api}/${path}`, { fields: keep });
+    console.log(`::notice title=Reset::Match 1 reset (was ${f.status.stringValue}, ${(f.inn.arrayValue.values || []).length} innings)`); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
