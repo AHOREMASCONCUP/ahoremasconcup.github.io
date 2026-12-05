@@ -256,6 +256,7 @@ if (ACTION === "real-setup") {
     const byOver = []; inn.balls.forEach((b, i) => { byOver[ov[i]] = byOver[ov[i]] || b.bw });
     const done = Math.floor(legal / 6); const cnt = {}; byOver.slice(0, done).forEach(b => cnt[b] = (cnt[b] || 0) + 1);
     console.log("::notice title=M2 inn2 before::" + byOver.map((b, i) => `O${i + 1} ${nm[b]}`).join(", ") + ` | legal ${legal} | cur bowler ${nm[inn.cur?.bw]}`);
+    if (inn.cur?.bw && byOver[done] === inn.cur.bw) cnt[inn.cur.bw] = (cnt[inn.cur.bw] || 0) + 1; // count the over in progress
     const three = Object.keys(cnt).filter(b => cnt[b] === 3), one = Object.keys(cnt).filter(b => cnt[b] === 1);
     if (three.length !== 1 || one.length !== 1) throw new Error(`need exactly one 3-over and one 1-over bowler: 3=${three.map(b => nm[b])} 1=${one.map(b => nm[b])}`);
     const second = byOver.map((b, i) => [b, i]).filter(([b]) => b === three[0])[1][1];
