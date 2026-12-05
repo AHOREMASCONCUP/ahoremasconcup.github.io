@@ -175,6 +175,14 @@ if (ACTION === "real-setup") {
     Object.assign(keep, { status: { stringValue: "scheduled" }, inn: { arrayValue: {} }, result: { stringValue: "" }, winner: { nullValue: null }, upd: { integerValue: String(Date.now()) } });
     await call("PATCH", `${api}/${path}`, { fields: keep });
     console.log(`::notice title=Reset::Match 1 reset (was ${f.status.stringValue}, ${(f.inn.arrayValue.values || []).length} innings)`); }
+} else if (ACTION === "kids-dump2") {
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } });
+  const yf = t.teams.find(x => x.name === "YOUNG FIGHTERS"); console.log("::notice title=YF::" + yf.id + " " + yf.players.map(p => p.id + "=" + p.name).join(", "));
+  const mi = t.teams.find(x => x.name === "MIOT MAVERICKS"); console.log("::notice title=MIOT::" + mi.id + " " + mi.players.map(p => p.id + "=" + p.name).join(", "));
+  for (const n of await listIds("kmatches")) { const d = dec({ mapValue: { fields: (await call("GET", `${api}/${n.split("/documents/")[1]}`)).fields } }); if (d.no !== 2) continue;
+    const s = JSON.stringify({ ...d, inn: (d.inn || []).map(i => ({ ...i, balls: undefined })) }); console.log("::notice title=M2 meta::" + s.slice(0, 3000));
+    (d.inn || []).forEach((i, k) => console.log(`::notice title=M2 inn${k} balls::` + JSON.stringify(i.balls).slice(0, 6000))); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
