@@ -234,6 +234,19 @@ if (ACTION === "real-setup") {
     const b = d.inn[1].balls[53]; if (!(b.w && b.w.k === "x")) throw new Error("8.2 not as expected " + JSON.stringify(b)); b.w.k = "b";
     await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
     console.log("::notice title=Fix M1::8.2 Kiaan bowled"); }
+} else if (ACTION === "kids-fix2b") {
+  // Match 2, YF batting: swap Manan Dugar <-> Vansh Kataria (Vansh opened, Manan came later). Remove the extra "Manan (Captain)", restore Evaan in the XI.
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const MAN = "pv7yvuaw1e", VAN = "pv7yvp03lg", EV = "pv7yvjztul";
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const yf = t.teams.find(x => x.name === "YOUNG FIGHTERS");
+  const extra = yf.players.find(p => p.name === "Manan (Captain)"); if (extra) { yf.players = yf.players.filter(p => p !== extra); await call("PATCH", `${api}/ktournament/main?updateMask.fieldPaths=teams`, { fields: { teams: enc(t.teams) } }); }
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = dec({ mapValue: { fields: (await call("GET", `${api}/${path}`)).fields } }); if (d.no !== 2) continue;
+    const inn = d.inn.find(i => i.bat === yf.id); const sw = x => x === MAN ? VAN : x === VAN ? MAN : x; let k = 0;
+    inn.balls.forEach(b => { b.s = sw(b.s); b.ns = sw(b.ns); if (b.w) b.w.out = sw(b.w.out); k++ }); if (inn.open) inn.open = inn.open.map(sw); if (inn.cur) { inn.cur.s = sw(inn.cur.s); inn.cur.ns = sw(inn.cur.ns) }
+    if (extra) for (const tk in d.xi) d.xi[tk] = d.xi[tk].map(x => x === extra.id ? EV : x);
+    if (extra) for (const i of d.inn) i.balls.forEach(b => { for (const f of ["s", "ns", "bw"]) if (b[f] === extra.id) b[f] = EV; if (b.w) { if (b.w.out === extra.id) b.w.out = EV; if (b.w.f === extra.id) b.w.f = EV } });
+    await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=xi&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), xi: enc(d.xi), upd: enc(Date.now()) } });
+    console.log(`::notice title=Fix M2::Manan/Vansh swapped in YF batting (${k} balls); extra Manan removed: ${!!extra}`); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
