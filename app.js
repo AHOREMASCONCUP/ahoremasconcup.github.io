@@ -831,11 +831,11 @@ function matchesView(){
 function groupTable(g){
   const rows=pointsTable(g);if(!rows.length)return"";
   const tnr=rows.some(r=>r.t||r.nr);
-  return`<h2>Group ${g}</h2><div class="tbl"><table class="pts"><thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th>${tnr?"<th>T/NR</th>":""}<th>Pts</th><th>NRR</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${i<3&&r.p?' class="q"':""}><td class="n"><span class="tl" data-act="team" data-id="${r.id}">${badge(r.id,24)}<span class="tn"><b>${esc(tname(r.id))}</b>${tmeta(r.id).sponsor?`<span class="tsp">${esc(tmeta(r.id).sponsor)}</span>`:""}</span></span>${r.p&&i===0?'<span class="tag">SF</span>':r.p&&i<3?'<span class="tag">QF</span>':""}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td>${tnr?`<td>${r.t+r.nr||""}</td>`:""}<td><b>${r.pts}</b></td><td>${(r.nrr>=0?"+":"")+r.nrr.toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`;
+  return`<h2>Group ${g}</h2><div class="tbl"><table class="pts"><thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th>${tnr?"<th>T/NR</th>":""}<th>Pts</th><th>NRR</th></tr></thead><tbody>${rows.map((r,i)=>`<tr${i<(KIDS?2:3)&&r.p?' class="q"':""}><td class="n"><span class="tl" data-act="team" data-id="${r.id}">${badge(r.id,24)}<span class="tn"><b>${esc(tname(r.id))}</b>${tmeta(r.id).sponsor?`<span class="tsp">${esc(tmeta(r.id).sponsor)}</span>`:""}</span></span>${KIDS?(r.p&&i<2?'<span class="tag">F</span>':""):r.p&&i===0?'<span class="tag">SF</span>':r.p&&i<3?'<span class="tag">QF</span>':""}</td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td>${tnr?`<td>${r.t+r.nr||""}</td>`:""}<td><b>${r.pts}</b></td><td>${(r.nrr>=0?"+":"")+r.nrr.toFixed(2)}</td></tr>`).join("")}</tbody></table></div>`;
 }
 function tableView(){
   if(!T)return liveView();
-  return`<section>${groupTable("A")}${groupTable("B")}<p class="kv">Win ${T.ptsWin} pts · tie or no result ${T.ptsTie} pt each. Group toppers go straight to the semi-finals; 2nd and 3rd play the quarter-finals (A2 v B3, B2 v A3). Teams level on points are split by net run rate, where an all-out side counts its full overs.</p></section>`;
+  return`<section>${groupTable("A")}${groupTable("B")}<p class="kv">Win ${T.ptsWin} pts · tie or no result ${T.ptsTie} pt each. ${KIDS?"The top 2 teams play the final on 13 December at APS Ground.":"Group toppers go straight to the semi-finals; 2nd and 3rd play the quarter-finals (A2 v B3, B2 v A3)."} Teams level on points are split by net run rate, where an all-out side counts its full overs.</p></section>`;
 }
 // Player photo (kids squads have one) shown as a round avatar; falls back to the team badge
 function pPhoto(id){for(const t of T?.teams||[]){const p=(t.players||[]).find(x=>x.id===id);if(p)return p.photo||""}return""}

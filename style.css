@@ -438,3 +438,8 @@ ul.rules li::marker{color:var(--gold)}
 /* Player photos */
 .pav{border-radius:50%;object-fit:cover;object-position:center 30%;border:2px solid var(--gold,#FFC72C);background:#222;flex:none}
 .pav.big{width:96px;height:96px;border-width:3px}
+
+/* Points table: let long sponsor names wrap so Pts and NRR stay on screen */
+.pts .tn{white-space:normal}
+.pts .tsp{white-space:normal;display:block}
+.pts td.n{min-width:0}
