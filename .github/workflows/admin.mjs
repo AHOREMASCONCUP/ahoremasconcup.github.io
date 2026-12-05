@@ -302,6 +302,15 @@ if (ACTION === "real-setup") {
     Object.assign(keep, { status: { stringValue: "scheduled" }, inn: { arrayValue: {} }, result: { stringValue: "" }, winner: { nullValue: null }, upd: { integerValue: String(Date.now()) } });
     await call("PATCH", `${api}/${path}`, { fields: keep });
     console.log(`::notice title=Reset::Match 4 reset (was ${f.status.stringValue}, ${(f.inn.arrayValue.values || []).length} innings)`); }
+} else if (ACTION === "kids-recover4") {
+  // Put Match 4 back exactly as it was one second before the mistaken reset (Firestore keeps 1 hour of history).
+  const AT = "2026-12-05T07:47:57Z";
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const now = await call("GET", `${api}/${path}`);
+    const no = +now.fields.no.integerValue; if (no !== 4 && no !== 3) continue;
+    const old = await call("GET", `${api}/${path}?readTime=${AT}`);
+    const balls = d => ((d.fields.inn?.arrayValue?.values) || []).map(v => (v.mapValue.fields.balls?.arrayValue?.values || []).length);
+    console.log(`::notice title=Match ${no}::now ${now.fields.status.stringValue} balls ${balls(now)} | at ${AT}: ${old.fields.status.stringValue} balls ${balls(old)}`);
+    if (no === 4) { const f = old.fields; f.upd = { integerValue: String(Date.now()) }; await call("PATCH", `${api}/${path}`, { fields: f }); console.log("::notice title=Recovered::Match 4 restored"); } }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
