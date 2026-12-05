@@ -289,6 +289,11 @@ if (ACTION === "real-setup") {
     if (k !== 3) throw new Error("expected 3 balls, got " + k);
     await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
     console.log("::notice title=Fix M2::Over 10 split: Mivan 9.1-9.3, Chayan 9.4-9.6"); }
+} else if (ACTION === "kids-export") {
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const out = { ktournament: { main: dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }) }, kmatches: {} };
+  for (const n of await listIds("kmatches")) { const id = n.split("/").pop(); out.kmatches[id] = dec({ mapValue: { fields: (await call("GET", `${api}/kmatches/${id}`)).fields } }); }
+  fs.writeFileSync("dump.json", JSON.stringify(out)); console.log("::notice title=Export::" + Object.keys(out.kmatches).length + " matches");
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.

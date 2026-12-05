@@ -32,3 +32,8 @@ jobs:
           KEY: ${{ secrets.KEY }}
           ACTION: ${{ inputs.action }}
           COLS: ${{ inputs.cols }}
+      - if: inputs.action == 'kids-export'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dump
+          path: dump.json
