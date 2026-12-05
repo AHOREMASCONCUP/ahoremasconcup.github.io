@@ -279,6 +279,16 @@ if (ACTION === "real-setup") {
     [84, 85, 86].forEach(i => B[i].bw = CHA);
     await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
     console.log("::notice title=Fix M2::Over 10 split: Mivan 9.1-9.3, Chayan 9.4-9.6"); }
+} else if (ACTION === "kids-fix2d") {
+  // Match 2, YF innings, over 10: Mivan bowled the first 3 legal balls, Chayan Chopra the last 3 (split over).
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const MIV = "pv7yviq751", CHA = "pv7yv7ijla";
+  for (const n of await listIds("kmatches")) { const path = n.split("/documents/")[1]; const d = dec({ mapValue: { fields: (await call("GET", `${api}/${path}`)).fields } }); if (d.no !== 2) continue;
+    const inn = d.inn[0]; let legal = 0, k = 0; inn.balls.forEach(b => { const before = legal; if (b.t !== "wd" && b.t !== "nb") legal++;
+      if (b.bw === MIV && before >= 57 && before < 60 && legal > 57) { b.bw = CHA; k++ } });
+    if (k !== 3) throw new Error("expected 3 balls, got " + k);
+    await call("PATCH", `${api}/${path}?updateMask.fieldPaths=inn&updateMask.fieldPaths=upd`, { fields: { inn: enc(d.inn), upd: enc(Date.now()) } });
+    console.log("::notice title=Fix M2::Over 10 split: Mivan 9.1-9.3, Chayan 9.4-9.6"); }
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
