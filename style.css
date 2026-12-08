@@ -457,3 +457,18 @@ ul.rules li::marker{color:var(--gold)}
 .card .tbl th:first-child,.card .tbl td:first-child{padding-left:8px}
 .card .tbl td:first-child{min-width:0;white-space:normal;width:44%}
 .card .tbl .how{min-width:0;font-size:11px}
+
+/* Dec 2026 scoring update */
+.newver{position:sticky;top:0;z-index:999;display:block;width:100%;border:0;background:#FFC72C;color:#0b1f4a;font:600 15px var(--body);padding:12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.pad .k{height:66px;font-size:26px}
+.pad .k.ex{font-size:17px}.pad .k.tool{font-size:15px}.pad .k.wk{font-size:24px;letter-spacing:.05em}
+.pad .k.edit{height:52px;color:var(--text);border-style:dashed}
+.btn.edit{width:100%;margin-top:8px;border-style:dashed}
+.crease2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
+.crease2>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 8px;min-width:0}
+.crease2 i{display:block;font-style:normal;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.crease2 b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crease2 small{color:var(--muted);font-size:12px}
+.crease2>div:first-child{border-color:var(--gold,#FFC72C);box-shadow:inset 0 0 0 1px var(--gold,#FFC72C)}
+.opt.wkopt{border-color:var(--out);color:var(--out);font-weight:700}
+.startfix{border:1px dashed var(--line)}.startfix b{display:block;margin-bottom:6px}
+.editp .check{display:flex;gap:8px;align-items:flex-start;margin:10px 0;line-height:1.35}

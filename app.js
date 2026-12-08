@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithEmailAndPassword, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, deleteDoc, getDoc, getDocs, getDocFromServer, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ================= config ================= */
 const CFG = window.MASCON_CONFIG || {};
@@ -557,7 +557,37 @@ async function vote(mid,team){
 /* ================= storage ================= */
 function setSync(c,t){syncState={c:"sync"+(c==="err"?" err":""),t};const el=$("#sync");if(el){el.className=syncState.c;el.textContent=t}}
 const strip=o=>JSON.parse(JSON.stringify(o));
-function saveMatch(m){
+// ---- Freshness guard (Dec 2026): a phone whose live connection quietly dropped kept showing old data and its next tap
+// overwrote newer data saved by another phone or by the organiser. Now the scorer's phone checks the server copy of
+// its match in the background, and before saving refuses to overwrite a newer version.
+const SEEN={};          // match id -> time the server last confirmed our copy is current
+function serverNewer(id,srv){const loc=M[id];return!!srv&&(!loc||(srv.upd||0)>(loc.upd||0))}
+async function freshCheck(id,quiet){
+  if(!db||!id||!M[id]||!navigator.onLine||DEMO)return false;
+  try{
+    const snap=await Promise.race([getDocFromServer(doc(db,C("matches"),id)),new Promise((_,r)=>setTimeout(()=>r(new Error("slow")),3000))]);
+    SEEN[id]=Date.now();
+    const srv=snap.exists()?snap.data():null;
+    if(srv&&serverNewer(id,srv)){M[id]=srv;ui.sheet=null;ui.edit=null;render();if(!quiet)flash("This match was changed on another phone. Your screen is now up to date: check the score, then carry on.");return true}
+  }catch(e){}
+  return false;
+}
+setInterval(()=>{if(canScore&&ui.tab==="score"&&ui.scoreSel&&M[ui.scoreSel]&&!document.hidden)freshCheck(ui.scoreSel)},15000);
+// New version of the app published: show a bar so nobody keeps scoring on old code
+const APPV=(document.querySelector('link[href*="style.css?v="]')?.getAttribute("href")||"").split("v=")[1]||"";
+let newVerShown=false;
+async function versionCheck(){
+  if(newVerShown||!APPV||!navigator.onLine)return;
+  try{const t=await(await fetch("index.html?nocache="+Date.now(),{cache:"no-store"})).text();const v=(t.match(/style\.css\?v=(\d+)/)||[])[1];
+    if(v&&v!==APPV){newVerShown=true;document.body.insertAdjacentHTML("afterbegin",`<button class="newver" onclick="location.reload()">🔄 The app was updated. <b>Tap here to refresh</b></button>`)}}catch(e){}
+}
+setInterval(versionCheck,60000);setTimeout(versionCheck,8000);
+async function saveMatch(m){
+  // Not confirmed by the server for 20 s (first ball after a break, or a dropped connection): check before writing
+  if(canScore&&!DEMO&&navigator.onLine&&M[m.id]&&Date.now()-(SEEN[m.id]||0)>20000){
+    const base=M[m.id].upd||0;
+    if(await freshCheck(m.id,true)&&(M[m.id].upd||0)>base){flash("Not saved: this match was changed on another phone. The screen is now up to date. Check the score and tap that ball again.");return}
+  }
   m.upd=Date.now();M[m.id]=m;
   if(!KIDS&&m.ph===undefined&&(m.inn||[]).some(i=>i.balls.length))m.ph=SUBS.phase||0;
   if(!fantasyLockWritten&&(m.inn||[]).some(i=>i.balls.length)){fantasyLockWritten=true;setDoc(doc(db,C("meta"),"lock"),{at:Date.now()}).then(()=>publishBoard()).catch(()=>{fantasyLockWritten=false})}
@@ -621,7 +651,7 @@ function boot(){
   document.addEventListener("visibilitychange",()=>{
     clearTimeout(hideTimer);
     if(document.hidden){if(!canScore)hideTimer=setTimeout(()=>{if(document.hidden&&!canScore)unlisten()},30000)}
-    else listen();
+    else{listen();versionCheck();if(canScore&&ui.scoreSel)freshCheck(ui.scoreSel)}
   });
 }
 let unsubs=[],hideTimer=null;
@@ -631,6 +661,7 @@ function listen(){
   unsubs.push(onSnapshot(doc(db,C("tournament"),"main"),s=>{T=s.exists()?{...DEF,...s.data()}:null;loaded.t=true;scheduleRender()},e=>{fatal="read";scheduleRender()}));
   unsubs.push(onSnapshot(collection(db,C("matches")),{includeMetadataChanges:true},s=>{
     const next={};s.docs.forEach(d=>next[d.id]=d.data());M=next;loaded.m=true;
+    if(!s.metadata.fromCache&&!s.metadata.hasPendingWrites){const t=Date.now();s.docs.forEach(d=>SEEN[d.id]=t)}
     if(canScore){if(s.metadata.hasPendingWrites)setSync("",navigator.onLine?"Saving…":"Offline · saved on this phone");else if(!s.metadata.fromCache)setSync("","Synced")}
     scheduleRender();
   },e=>{fatal="read";scheduleRender()}));
@@ -1115,6 +1146,7 @@ function padHtml(m){
     <div class="row-btns"><button class="btn pri" data-act="superWin" data-w="${m.a}">${esc(tname(m.a))} won</button><button class="btn pri" data-act="superWin" data-w="${m.b}">${esc(tname(m.b))} won</button></div><button class="btn" data-act="undo">Undo last ball</button></div>`;
   if(m.status==="done")return head+boardHtml(m)+sheetHtml(m)+`<div class="row-btns"><button class="btn" data-act="undo">Undo and reopen</button><button class="btn" data-act="sheet" data-k="fix">Fix an earlier ball</button></div><div class="panel"><div class="label">Demo or test match?</div><p class="kv">Wipes every ball, the toss and the result. No stats are kept.</p><button class="btn sm warn" data-act="resetMatch">Reset match (clear everything)</button></div>`;
   const i=m.inn.length-1,inn=m.inn[i],c=inn.cur,avail=availBatters(m,inn);
+  if(ui.edit&&ui.edit.id===m.id)return head+boardHtml(m)+editHtml(m);
   let need="";
   if(c.s==null||(c.ns==null&&avail.length)){
     const slot=c.s==null?"s":"ns";
@@ -1124,15 +1156,42 @@ function padHtml(m){
     const opts=bowlerOptions(m,i),firstOk=opts.find(o=>!o.disabled&&!o.why)||opts.find(o=>!o.disabled);
     need=`<div class="panel"><h2>Bowler for over ${n}${tag?" · "+tag:""}</h2>${selectHtml("bw-sel",opts,"Bowler",firstOk?.id)}<p class="kv">For ${ovFor(m,i)} overs: no bowler above ${mx.max} overs, and only ${mx.atMax} may bowl ${mx.max}. Each powerplay and Mascon over needs a different bowler. Breaks are flagged, not blocked.</p><button class="btn pri" data-act="pickBowl">Start over</button><button class="btn" data-act="undo">Undo last ball</button></div>`;
   }
-  if(need)return head+boardHtml(m)+need+otherResultHtml(m);
-  return head+boardHtml(m)+sheetHtml(m)+`<div class="pad">
+  const startFix=!inn.balls.length?`<div class="panel startfix"><b>Picked the wrong openers or bowler?</b><div class="row-btns"><button class="btn" data-act="backOpeners">Change openers / bowler</button>${m.inn.length===1?`<button class="btn" data-act="backToss">Back to toss</button>`:""}</div></div>`:"";
+  if(need)return head+boardHtml(m)+need+editBtn()+otherResultHtml(m);
+  return head+boardHtml(m)+sheetHtml(m)+startFix+creaseHtml(m)+`<div class="pad">
   ${[0,1,2,3].map(r=>`<button class="k" data-act="run" data-r="${r}">${r}</button>`).join("")}
   <button class="k r4" data-act="run" data-r="4">4</button><button class="k r6" data-act="run" data-r="6">6</button>
   <button class="k ex" data-act="sheet" data-k="wd">Wide</button><button class="k ex" data-act="sheet" data-k="nb">No ball</button>
   <button class="k ex" data-act="sheet" data-k="bye">Bye</button>${T.noLegBye?`<button class="k tool" data-act="run" data-r="5">5</button>`:`<button class="k ex" data-act="sheet" data-k="lb">Leg bye</button>`}
   <button class="k wk" data-act="sheet" data-k="w">OUT</button>
   <button class="k tool" data-act="undo">Undo</button><button class="k tool" data-act="swap"${c.ns?"":" disabled"}>Swap strike</button>
-  <button class="k tool" data-act="changeBowler">Change bowler</button><button class="k tool" data-act="endInn">End innings</button><button class="k tool" data-act="sheet" data-k="fix" style="grid-column:span 2">Fix an earlier ball</button></div>`+otherResultHtml(m);
+  <button class="k tool" data-act="changeBowler">Change bowler</button><button class="k tool" data-act="endInn">End innings</button><button class="k tool" data-act="sheet" data-k="fix" style="grid-column:span 2">Fix an earlier ball</button>
+  <button class="k tool edit" data-act="editOpen" style="grid-column:span 4">✏️ Edit batters / bowler / playing XI</button></div>`+otherResultHtml(m);
+}
+const editBtn=()=>`<button class="btn edit" data-act="editOpen">✏️ Edit batters / bowler / playing XI</button>`;
+// Compact "at the crease" strip right above the keys, so the scorer always sees who is facing and who is bowling
+const shortName=id=>{const n=pname(id)||"";const w=n.replace(/\(.*?\)/g,"").trim().split(/\s+/);return w.length>1?w[0]+" "+w[w.length-1][0]+".":n};
+function creaseHtml(m){
+  const inn=last(m.inn),c=inn.cur,st=innStats(inn);const bt=id=>{const b=st.bat?.[id];return b?` <small>${b.r}(${b.b})</small>`:""};
+  const bw=c.bw&&st.bowl?.[c.bw];
+  return`<div class="crease2"><div><i>On strike</i><b>🏏 ${esc(shortName(c.s))}</b>${bt(c.s)}</div><div><i>Non-striker</i><b>${esc(shortName(c.ns))}</b>${bt(c.ns)}</div><div><i>Bowling</i><b>🎯 ${esc(shortName(c.bw))}</b>${bw?` <small>${ovs(bw.l)}-${bw.r}-${bw.w}</small>`:""}</div></div>`;
+}
+// Edit screen: correct who is batting / bowling, and the playing XI, without resetting the match
+function editHtml(m){
+  const inn=last(m.inn),e=ui.edit,st=innStats(inn);
+  const outIds=new Set(inn.balls.filter(b=>b.w&&!invalidW(b)).map(b=>b.w.out));
+  const bp=xiPlayers(m,inn.bat).filter(p=>!outIds.has(p.id)),wp=xiPlayers(m,inn.bowl);
+  const sel=(id,items,lab,v)=>`<div class="field"><label class="label" for="${id}">${lab}</label><select id="${id}" data-ed="${id.slice(3)}">${items.map(p=>`<option value="${p.id}"${p.id===v?" selected":""}>${esc(p.name)}</option>`).join("")}</select></div>`;
+  const xiBox=team=>{const sq=teamOf(team)?.players||[],chosen=new Set(e.xi[team]);
+    return`<div class="label">${esc(tname(team))} · ${e.xi[team].length} playing</div><div class="xi">${sq.map(p=>`<label><input type="checkbox" data-edxi="${team}:${p.id}"${chosen.has(p.id)?" checked":""}>${esc(p.name)}</label>`).join("")}</div>`};
+  const midOver=st.legal%6!==0||inn.balls.length&&!isLegal(last(inn.balls));
+  return`<div class="panel editp"><h2>✏️ Edit who is playing</h2>
+  <p class="kv">Use this when the wrong name was picked. Nothing is reset.</p>
+  <div class="grid2">${sel("ed-s",bp,"On strike",e.s)}${sel("ed-ns",bp,"Non-striker",e.ns)}</div>
+  ${sel("ed-bw",wp,"Bowler of this over",e.bw)}
+  <label class="check"><input type="checkbox" data-ed="past"${e.past?" checked":""}> <b>The wrong name was used from the start.</b> Also correct the balls already scored in this innings (moves their runs, balls and wickets to the right player).</label>
+  <button class="btn sm" data-act="edXi">${e.xiOpen?"▲ Hide":"▼ Show"} playing XI (add a missing player)</button>${e.xiOpen?xiBox(m.a)+xiBox(m.b):""}
+  <div class="row-btns"><button class="btn pri" data-act="editSave">Save changes</button><button class="btn" data-act="editClose">Cancel</button></div></div>`;
 }
 function fixSheet(m,s,close){
   const ii=s.ii??m.inn.length-1,inn=m.inn[ii];if(!inn||!inn.balls.length)return`<div class="sheet"><div class="label">Fix an earlier ball</div><p class="kv">No balls bowled yet.</p>${close}</div>`;
@@ -1163,8 +1222,10 @@ function sheetHtml(m){
   const close=`<button class="btn sm" data-act="closeSheet">Cancel</button>`;
   if(s.k==="fix")return fixSheet(m,s,close);
   const inn=last(m.inn),c=inn.cur,fh=isFreeHit(inn);
-  if(s.k==="wd")return`<div class="sheet"><div class="label">Wide · runs taken besides the wide</div><div class="opts">${[0,1,2,3,4].map(r=>`<button class="opt" data-act="ext" data-r="${r}">${r===0?"Wide only":"+"+r}</button>`).join("")}</div>${close}</div>`;
-  if(s.k==="nb")return`<div class="sheet"><div class="label">No ball · runs off the bat (next ball is a free hit)</div><div class="opts">${[0,1,2,3,4,6].map(r=>`<button class="opt" data-act="ext" data-r="${r}">${r===0?"No ball only":"+"+r}</button>`).join("")}</div>${close}</div>`;
+  if(s.k==="wd")return`<div class="sheet"><div class="label">Wide · runs taken besides the wide</div><div class="opts">${[0,1,2,3,4].map(r=>`<button class="opt" data-act="ext" data-r="${r}">${r===0?"Wide only":"+"+r}</button>`).join("")}</div>
+  <div class="label">Out off this wide?</div><div class="opts"><button class="opt wkopt" data-act="wkOff" data-kind="st" data-wt="wd">Stumped off a wide</button><button class="opt wkopt" data-act="wkOff" data-kind="ro" data-wt="wd">Run out off a wide</button></div>${close}</div>`;
+  if(s.k==="nb")return`<div class="sheet"><div class="label">No ball · runs off the bat (next ball is a free hit)</div><div class="opts">${[0,1,2,3,4,6].map(r=>`<button class="opt" data-act="ext" data-r="${r}">${r===0?"No ball only":"+"+r}</button>`).join("")}</div>
+  <div class="label">Out off this no ball?</div><div class="opts"><button class="opt wkopt" data-act="wkOff" data-kind="ro" data-wt="nb">Run out off a no ball</button></div>${close}</div>`;
   if(s.k==="bye"||s.k==="lb")return`<div class="sheet"><div class="label">${s.k==="bye"?"Byes":"Leg byes"}</div><div class="opts">${[1,2,3,4].map(r=>`<button class="opt" data-act="ext" data-r="${r}">${r}</button>`).join("")}</div>${close}</div>`;
   let kinds=KINDS.filter(k=>!(T.noLbw&&k[0]==="lbw"));if(fh)kinds=kinds.filter(k=>k[0]==="ro");
   const fielders=xiPlayers(m,inn.bowl);
@@ -1181,7 +1242,8 @@ function sheetHtml(m){
     }
     more+=`<button class="btn pri" data-act="wkConfirm">Confirm wicket</button>`;
   }
-  return`<div class="sheet"><div class="label">How out${fh?" · free hit: run out only":""}</div><div class="opts">${kinds.map(([k,l])=>`<button class="opt" data-act="wk" data-v="${k}" aria-pressed="${s.kind===k}">${l}</button>`).join("")}</div>${more}${close}</div>`;
+  if(s.from){kinds=kinds.filter(k=>k[0]===s.kind)}
+  return`<div class="sheet"><div class="label">${s.from?`Wicket off a ${s.wt==="wd"?"wide":"no ball"} · 1 extra run is added`:`How out${fh?" · free hit: run out only":""}`}</div><div class="opts">${kinds.map(([k,l])=>`<button class="opt" data-act="wk" data-v="${k}" aria-pressed="${s.kind===k}">${l}</button>`).join("")}</div>${more}${close}</div>`;
 }
 
 /* ================= setup ================= */
@@ -1329,7 +1391,7 @@ const acts={
   fForget:()=>{FT.myId=null;FT.mine=null;try{localStorage.removeItem(SK("mc-fid"))}catch(e){}render()},
   vote:el=>vote(el.dataset.m,el.dataset.t),
   cupVote:el=>cupVote(el.dataset.t),
-  ssel:el=>{ui.scoreSel=el.dataset.id;ui.sheet=null;ui.toss=null;pendingConfirm=null;try{sessionStorage.setItem(SK("mc-score"),ui.scoreSel)}catch(e){}render()},
+  ssel:el=>{ui.scoreSel=el.dataset.id;ui.sheet=null;ui.toss=null;ui.edit=null;pendingConfirm=null;freshCheck(el.dataset.id);try{sessionStorage.setItem(SK("mc-score"),ui.scoreSel)}catch(e){}render()},
   newMatch:()=>{ui.scoreSel="new";const[a,b]=suggest("QF1");ui.nm={stage:"QF1",a:a||T.teams[0].id,b:b||T.teams[1].id};render()},
   createMatch:()=>{const nm=ui.nm;if(!nm||nm.a===nm.b)return;
     const no=Math.max(0,...Object.values(M).map(m=>m.no||0))+1;
@@ -1366,7 +1428,11 @@ const acts={
     if(ii===m.inn.length-1&&(m.status==="live"||m.status==="break"||m.status==="done")){const was=m.status;inn.closed=false;if(inn.manual){/* keep manual close */inn.closed=true}else{m.status="live";m.result="";m.winner=null;delete m.how;checkEnd(m);if(m.status==="live"&&was!=="live"&&!inn.manual){/* reopened: fine */}}}
     ui.sheet=null;saveMatch(m);flash("Ball fixed and totals recalculated.",true)},
   ext:el=>addBall({t:ui.sheet.k,r:+el.dataset.r}),
-  wk:el=>{ui.sheet.kind=el.dataset.v;if(el.dataset.v!=="ro"&&el.dataset.v!=="st")ui.sheet.wt="run";render()},
+  wk:el=>{const k=el.dataset.v;
+    if(["b","lbw","hw","x"].includes(k)){const m=M[ui.scoreSel],c=last(m.inn).cur;const name={b:"Bowled",lbw:"LBW",hw:"Hit wicket",x:"Out"}[k];
+      ask(`${name}: ${pname(c.s)} is out?`,"Yes, out",()=>addBall({t:"run",r:0,w:{k,out:c.s}}));return}
+    ui.sheet.kind=k;if(k!=="ro"&&k!=="st")ui.sheet.wt="run";render()},
+  wkOff:el=>{ui.sheet={k:"w",kind:el.dataset.kind,wt:el.dataset.wt,out:"s",runs:0,f:"",from:el.dataset.wt};render()},
   wo:el=>{ui.sheet.out=el.dataset.v;render()},
   wr:el=>{ui.sheet.runs=+el.dataset.v;render()},
   wt:el=>{ui.sheet.wt=el.dataset.v;render()},
@@ -1374,6 +1440,26 @@ const acts={
     const w={k:s.kind,out:s.kind==="ro"&&s.out==="ns"?c.ns:c.s};const f=$("#wk-f")?.value;if(f)w.f=f;
     addBall({t:s.wt,r:s.kind==="ro"?s.runs:0,w})},
   undo:()=>undo(),
+  backOpeners:()=>{const m=curMatch();const inn=last(m.inn);if(!inn||inn.balls.length)return;m.inn.pop();m.status=m.inn.length?"break":"setup";saveMatch(m)},
+  backToss:()=>{const m=curMatch();if(m.inn.length!==1||m.inn[0].balls.length)return;m.inn=[];m.status="scheduled";ui.toss={id:m.id,toss:m.toss,chose:m.chose,xi:clone(m.xi||{}),overs:m.overs||mOvers(m)};saveMatch(m)},
+  editOpen:()=>{const m=M[ui.scoreSel],c=last(m.inn).cur;ui.edit={id:m.id,s:c.s,ns:c.ns,bw:c.bw,past:false,xi:clone(m.xi||{[m.a]:xiOf(m,m.a),[m.b]:xiOf(m,m.b)})};ui.sheet=null;render()},
+  editClose:()=>{ui.edit=null;render()},
+  edXi:()=>{if(ui.edit){ui.edit.xiOpen=!ui.edit.xiOpen;render()}},
+  editSave:()=>{const m=curMatch(),e=ui.edit,inn=last(m.inn),c=inn.cur;
+    if(!e.s||e.s===e.ns){flash("Pick two different batters.");return}
+    const old={s:c.s,ns:c.ns,bw:c.bw};
+    m.xi=clone(e.xi);
+    if(e.past){
+      const map={};if(old.s&&old.s!==e.s)map[old.s]=e.s;if(old.ns&&old.ns!==e.ns)map[old.ns]=e.ns;
+      // a straight swap of the two batters only changes who is on strike now
+      if(map[old.s]===old.ns&&map[old.ns]===old.s){for(const k in map)delete map[k]}
+      const sw=x=>map[x]||x;
+      inn.balls.forEach(b=>{b.s=sw(b.s);b.ns=sw(b.ns);if(b.w)b.w.out=sw(b.w.out)});if(inn.open)inn.open=inn.open.map(sw);
+    }
+    // the bowler of the over in progress: re-assign the balls already bowled in this over
+    if(old.bw&&e.bw&&old.bw!==e.bw){const start=innStats(inn).legal-innStats(inn).legal%6;let legal=0;
+      inn.balls.forEach(b=>{const before=legal;if(isLegal(b))legal++;if(before>=start&&b.bw===old.bw)b.bw=e.bw})}
+    inn.cur={s:e.s,ns:e.ns,bw:e.bw||c.bw};ui.edit=null;saveMatch(m);flash("Saved. Check the scorecard looks right.",true)},
   swap:()=>{const m=curMatch(),c=last(m.inn).cur;if(!c.ns)return;[c.s,c.ns]=[c.ns,c.s];saveMatch(m)},
   endInn:()=>ask("End this innings now? Use this only if play was cut short. Undo reopens it.","End innings",()=>{const m=curMatch();last(m.inn).manual=true;closeInn(m);saveMatch(m)}),
   saveSettings:()=>{const m=curMatch();m.overs=+$("#ms-overs").value;const o2=$("#ms-ov2"),tg=$("#ms-tgt");
@@ -1528,6 +1614,9 @@ document.addEventListener("change",e=>{
   if(t.dataset.xi&&ui.toss){const[team,pid]=t.dataset.xi.split(":");const arr=ui.toss.xi[team];
     if(t.checked){if(!arr.includes(pid))arr.push(pid)}else ui.toss.xi[team]=arr.filter(x=>x!==pid);t.blur();render()}
   if(t.id==="wk-f"&&ui.sheet)ui.sheet.f=t.value;
+  if(t.dataset.ed&&ui.edit){ui.edit[t.dataset.ed]=t.type==="checkbox"?t.checked:t.value;return}
+  if(t.dataset.edxi&&ui.edit){const[team,pid]=t.dataset.edxi.split(":");const arr=ui.edit.xi[team]||(ui.edit.xi[team]=[]);
+    if(t.checked){if(!arr.includes(pid))arr.push(pid)}else ui.edit.xi[team]=arr.filter(x=>x!==pid);const sc=scrollY;render();scrollTo(0,sc);return}
   if(t.dataset.fix&&ui.sheet?.d){const k=t.dataset.fix,d=ui.sheet.d;d[k]=t.type==="checkbox"?t.checked:(k==="r"?+t.value:t.value);
     if(k==="t"){const ok=d.t==="nb"?["ro"]:d.t==="wd"?["ro","st"]:null;if(d.wk&&ok&&!ok.includes(d.wk))d.wk="";t.blur();render()}
     if(k==="wk"){t.blur();render()}}
