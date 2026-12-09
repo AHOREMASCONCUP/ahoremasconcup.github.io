@@ -467,8 +467,11 @@ ul.rules li::marker{color:var(--gold)}
 .crease2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:10px 0}
 .crease2>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 8px;min-width:0}
 .crease2 i{display:block;font-style:normal;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.crease2 b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crease2 small{color:var(--muted);font-size:12px}
+.crease2 b{font-size:14px;display:block;line-height:1.2;word-break:break-word}.crease2 small{color:var(--muted);font-size:12px}
 .crease2>div:first-child{border-color:var(--gold,#FFC72C);box-shadow:inset 0 0 0 1px var(--gold,#FFC72C)}
 .opt.wkopt{border-color:var(--out);color:var(--out);font-weight:700}
 .startfix{border:1px dashed var(--line)}.startfix b{display:block;margin-bottom:6px}
 .editp .check{display:flex;gap:8px;align-items:flex-start;margin:10px 0;line-height:1.35}
+
+.btn.wkyes{width:100%;min-height:52px;font-size:16px;background:var(--out);border-color:var(--out);color:#fff}
+.editp .check input{margin-top:3px;flex:none;width:20px;height:20px}

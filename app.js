@@ -1059,7 +1059,7 @@ function loginView(){
 
 /* ================= scorer ================= */
 function confirmHtml(){return pendingConfirm?`<div class="confirm"><div>${esc(pendingConfirm.msg)}</div><div class="row-btns"><button class="btn warn" data-act="confirmYes">${esc(pendingConfirm.yes)}</button><button class="btn" data-act="confirmNo">Cancel</button></div></div>`:""}
-function ask(msg,yes,fn){pendingConfirm={msg,yes,fn};render()}
+function ask(msg,yes,fn){pendingConfirm={msg,yes,fn};render();setTimeout(()=>document.querySelector(".confirm")?.scrollIntoView({behavior:"smooth",block:"center"}),30)}
 function selectHtml(id,items,label,sel){
   return`<div class="field"><label class="label" for="${id}">${label}</label><select id="${id}">${items.map(p=>`<option value="${p.id}"${p.disabled?" disabled":""}${p.id===sel?" selected":""}>${esc(p.name)}${p.why?" — "+esc(p.why):""}</option>`).join("")}</select></div>`;
 }
@@ -1189,7 +1189,7 @@ function editHtml(m){
   <p class="kv">Use this when the wrong name was picked. Nothing is reset.</p>
   <div class="grid2">${sel("ed-s",bp,"On strike",e.s)}${sel("ed-ns",bp,"Non-striker",e.ns)}</div>
   ${sel("ed-bw",wp,"Bowler of this over",e.bw)}
-  <label class="check"><input type="checkbox" data-ed="past"${e.past?" checked":""}> <b>The wrong name was used from the start.</b> Also correct the balls already scored in this innings (moves their runs, balls and wickets to the right player).</label>
+  <label class="check"><input type="checkbox" data-ed="past"${e.past?" checked":""}><span><b>The wrong name was used from the start.</b> Also correct the balls already scored in this innings (moves their runs, balls and wickets to the right player).</span></label>
   <button class="btn sm" data-act="edXi">${e.xiOpen?"▲ Hide":"▼ Show"} playing XI (add a missing player)</button>${e.xiOpen?xiBox(m.a)+xiBox(m.b):""}
   <div class="row-btns"><button class="btn pri" data-act="editSave">Save changes</button><button class="btn" data-act="editClose">Cancel</button></div></div>`;
 }
@@ -1240,7 +1240,8 @@ function sheetHtml(m){
       const types=s.kind==="ro"?[["run","Legal ball"],["wd","Wide"],["nb","No ball"]]:[["run","Legal ball"],["wd","Wide"]];
       more+=`<div class="label">Delivery</div><div class="opts">${types.map(([v,l])=>`<button class="opt" data-act="wt" data-v="${v}" aria-pressed="${s.wt===v}">${l}</button>`).join("")}</div>`;
     }
-    more+=`<button class="btn pri" data-act="wkConfirm">Confirm wicket</button>`;
+    const outName=s.kind==="ro"&&s.out==="ns"?pname(c.ns):pname(c.s);const kl=(KINDS.find(k=>k[0]===s.kind)||[,""])[1];
+    more+=`<button class="btn pri wkyes" data-act="wkConfirm">Yes, ${esc(outName)} is out (${esc(kl.toLowerCase())})</button>`;
   }
   if(s.from){kinds=kinds.filter(k=>k[0]===s.kind)}
   return`<div class="sheet"><div class="label">${s.from?`Wicket off a ${s.wt==="wd"?"wide":"no ball"} · 1 extra run is added`:`How out${fh?" · free hit: run out only":""}`}</div><div class="opts">${kinds.map(([k,l])=>`<button class="opt" data-act="wk" data-v="${k}" aria-pressed="${s.kind===k}">${l}</button>`).join("")}</div>${more}${close}</div>`;
@@ -1429,8 +1430,6 @@ const acts={
     ui.sheet=null;saveMatch(m);flash("Ball fixed and totals recalculated.",true)},
   ext:el=>addBall({t:ui.sheet.k,r:+el.dataset.r}),
   wk:el=>{const k=el.dataset.v;
-    if(["b","lbw","hw","x"].includes(k)){const m=M[ui.scoreSel],c=last(m.inn).cur;const name={b:"Bowled",lbw:"LBW",hw:"Hit wicket",x:"Out"}[k];
-      ask(`${name}: ${pname(c.s)} is out?`,"Yes, out",()=>addBall({t:"run",r:0,w:{k,out:c.s}}));return}
     ui.sheet.kind=k;if(k!=="ro"&&k!=="st")ui.sheet.wt="run";render()},
   wkOff:el=>{ui.sheet={k:"w",kind:el.dataset.kind,wt:el.dataset.wt,out:"s",runs:0,f:"",from:el.dataset.wt};render()},
   wo:el=>{ui.sheet.out=el.dataset.v;render()},
