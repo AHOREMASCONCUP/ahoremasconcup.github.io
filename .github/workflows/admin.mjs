@@ -349,7 +349,7 @@ if (ACTION === "real-setup") {
   const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const id = n => { const x = t.teams.find(y => y.name === n); if (!x) throw new Error("no team " + n); return x.id };
   for (const n of await listIds("kmatches")) { const d = await call("GET", `${api}/${n.split("/documents/")[1]}`); if (d.fields?.stage?.stringValue === "F") throw new Error("A final already exists"); }
   const mid = uidGen("m");
-  await call("PATCH", `${api}/kmatches/${mid}`, { fields: enc({ id: mid, no: 5, stage: "F", a: id("MIOT MAVERICKS"), b: id("MPC CHALLENGERS"), status: "scheduled", inn: [], result: "", winner: null, overs: 10, when: "2026-12-13T09:00:00+05:30", pitch: "APS Ground", upd: Date.now() }) });
+  await call("PATCH", `${api}/kmatches/${mid}`, { fields: enc({ id: mid, no: 5, stage: "F", a: id("MIOT MAVERICKS"), b: id("MPC CHALLENGERS"), status: "scheduled", inn: [], result: "", winner: null, overs: 10, when: "2026-12-13T09:00:00+05:30", pitch: "APS Ground", upd: Date.now() }).mapValue.fields });
   console.log(`::notice title=Final added::Match 5 Final: MIOT MAVERICKS v MPC CHALLENGERS, Sun 13 Dec, APS Ground, 10 overs (${mid})`);
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
