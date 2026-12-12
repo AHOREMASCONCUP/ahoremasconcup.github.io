@@ -1153,9 +1153,12 @@ function padHtml(m){
     need=`<div class="panel"><h2>Next batter</h2>${selectHtml("nb-sel",avail,slot==="s"?"New batter (on strike)":"New batter (non-striker)")}<button class="btn pri" data-act="pickBat" data-slot="${slot}">Send in</button><button class="btn" data-act="undo">Undo last ball</button></div>`;
   }else if(c.bw==null){
     const st=innStats(inn),n=Math.floor(st.legal/6)+1,tag=overTag(ovFor(m,i),n),mx=matrix(ovFor(m,i));
-    const opts=bowlerOptions(m,i),firstOk=opts.find(o=>!o.disabled&&!o.why)||opts.find(o=>!o.disabled);
+    let opts=bowlerOptions(m,i);
+    // mid-over change: the bowler being taken off cannot finish his own over
+    if(st.cur.length){const off=last(st.cur).bw;opts=opts.filter(o=>o.id!==off)}
+    const firstOk=opts.find(o=>!o.disabled&&!o.why)||opts.find(o=>!o.disabled);
     const mid=st.cur.length>0;
-    need=`<div class="panel"><h2>${mid?`New bowler to finish over ${n}`:`Bowler for over ${n}`}${tag?" · "+tag:""}</h2>${selectHtml("bw-sel",opts,"Bowler",firstOk?.id)}<p class="kv">For ${ovFor(m,i)} overs: no bowler above ${mx.max} overs, and only ${mx.atMax} may bowl ${mx.max}. Each powerplay and Mascon over needs a different bowler. Breaks are flagged, not blocked.</p><button class="btn pri" data-act="pickBowl">Start over</button><button class="btn" data-act="undo">Undo last ball</button></div>`;
+    need=`<div class="panel"><h2>${mid?`New bowler to finish over ${n}`:`Bowler for over ${n}`}${tag?" · "+tag:""}</h2>${selectHtml("bw-sel",opts,"Bowler",firstOk?.id)}<p class="kv">For ${ovFor(m,i)} overs: no bowler above ${mx.max} overs, and only ${mx.atMax} may bowl ${mx.max}. Each powerplay and Mascon over needs a different bowler. Breaks are flagged, not blocked.</p><button class="btn pri" data-act="pickBowl">${mid?"Continue the over":"Start over"}</button><button class="btn" data-act="undo">Undo last ball</button></div>`;
   }
   const startFix=!inn.balls.length?`<div class="panel startfix"><b>Picked the wrong openers or bowler?</b><div class="row-btns"><button class="btn" data-act="backOpeners">Change openers / bowler</button>${m.inn.length===1?`<button class="btn" data-act="backToss">Back to toss</button>`:""}</div></div>`:"";
   if(need)return head+boardHtml(m)+need+editBtn()+otherResultHtml(m);
