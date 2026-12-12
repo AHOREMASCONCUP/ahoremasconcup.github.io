@@ -1190,9 +1190,11 @@ function editHtml(m){
   <p class="kv">Use this when the wrong name was picked. Nothing is reset.</p>
   <div class="grid2">${sel("ed-s",bp,"On strike",e.s)}${sel("ed-ns",bp,"Non-striker",e.ns)}</div>
   ${sel("ed-bw",wp,"Bowler of this over",e.bw)}
-  <label class="check"><input type="checkbox" data-ed="past"${e.past?" checked":""}><span><b>The wrong name was used from the start.</b> Also correct the balls already scored in this innings (moves their runs, balls and wickets to the right player).</span></label>
   <button class="btn sm" data-act="edXi">${e.xiOpen?"▲ Hide":"▼ Show"} playing XI (add a missing player)</button>${e.xiOpen?xiBox(m.a)+xiBox(m.b):""}
-  <div class="row-btns"><button class="btn pri" data-act="editSave">Save changes</button><button class="btn" data-act="editClose">Cancel</button></div></div>`;
+  <div class="savechoice">
+    <button class="btn pri big2" data-act="editSave" data-past="0"><b>Change from now on</b><small>Earlier balls stay exactly as they are. The new names play from the next ball.</small></button>
+    <button class="btn big2" data-act="editSave" data-past="1"><b>Wrong name from the start</b><small>Also move the earlier balls (runs, balls faced, wicket) from the wrong name to the right one.</small></button>
+    <button class="btn" data-act="editClose">Cancel</button></div></div>`;
 }
 function fixSheet(m,s,close){
   const ii=s.ii??m.inn.length-1,inn=m.inn[ii];if(!inn||!inn.balls.length)return`<div class="sheet"><div class="label">Fix an earlier ball</div><p class="kv">No balls bowled yet.</p>${close}</div>`;
@@ -1448,7 +1450,7 @@ const acts={
   editOpen:()=>{const m=M[ui.scoreSel],c=last(m.inn).cur;ui.edit={id:m.id,s:c.s,ns:c.ns,bw:c.bw,past:false,xi:clone(m.xi||{[m.a]:xiOf(m,m.a),[m.b]:xiOf(m,m.b)})};ui.sheet=null;render()},
   editClose:()=>{ui.edit=null;render()},
   edXi:()=>{if(ui.edit){ui.edit.xiOpen=!ui.edit.xiOpen;render()}},
-  editSave:()=>{const m=curMatch(),e=ui.edit,inn=last(m.inn),c=inn.cur;
+  editSave:el=>{const m=curMatch(),e=ui.edit,inn=last(m.inn),c=inn.cur;e.past=el?.dataset?.past==="1";
     if(!e.s||e.s===e.ns){flash("Pick two different batters.");return}
     const old={s:c.s,ns:c.ns,bw:c.bw};
     m.xi=clone(e.xi);
@@ -1460,9 +1462,9 @@ const acts={
       inn.balls.forEach(b=>{b.s=sw(b.s);b.ns=sw(b.ns);if(b.w)b.w.out=sw(b.w.out)});if(inn.open)inn.open=inn.open.map(sw);
     }
     // the bowler of the over in progress: re-assign the balls already bowled in this over
-    if(old.bw&&e.bw&&old.bw!==e.bw){const start=innStats(inn).legal-innStats(inn).legal%6;let legal=0;
+    if(e.past&&old.bw&&e.bw&&old.bw!==e.bw){const start=innStats(inn).legal-innStats(inn).legal%6;let legal=0;
       inn.balls.forEach(b=>{const before=legal;if(isLegal(b))legal++;if(before>=start&&b.bw===old.bw)b.bw=e.bw})}
-    inn.cur={s:e.s,ns:e.ns,bw:e.bw||c.bw};ui.edit=null;saveMatch(m);flash("Saved. Check the scorecard looks right.",true)},
+    inn.cur={s:e.s,ns:e.ns,bw:e.bw||c.bw};ui.edit=null;saveMatch(m);flash(e.past?"Saved. Earlier balls moved to the right player.":"Saved. The new names play from the next ball; earlier balls unchanged.",true)},
   swap:()=>{const m=curMatch(),c=last(m.inn).cur;if(!c.ns)return;[c.s,c.ns]=[c.ns,c.s];saveMatch(m)},
   endInn:()=>ask("End this innings now? Use this only if play was cut short. Undo reopens it.","End innings",()=>{const m=curMatch();last(m.inn).manual=true;closeInn(m);saveMatch(m)}),
   saveSettings:()=>{const m=curMatch();m.overs=+$("#ms-overs").value;const o2=$("#ms-ov2"),tg=$("#ms-tgt");
