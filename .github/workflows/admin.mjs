@@ -343,6 +343,14 @@ if (ACTION === "real-setup") {
     const f = {}; for (const [k, v] of Object.entries(M3)) f[k] = enc(v); f.upd = enc(Date.now());
     await call("PATCH", `${api}/${path}?` + [...Object.keys(f)].map(k => "updateMask.fieldPaths=" + k).join("&"), { fields: f });
     console.log("::notice title=Match 3::Entered from scorebook: " + M3.result); }
+} else if (ACTION === "kids-final") {
+  // Add the kids Final (MIOT Mavericks v MPC Challengers, Sun 13 Dec, APS Ground). Refuses if a final already exists.
+  const dec = v => v.stringValue ?? (v.integerValue !== undefined ? +v.integerValue : v.doubleValue ?? v.booleanValue ?? (v.arrayValue ? (v.arrayValue.values || []).map(dec) : v.mapValue ? Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)])) : null));
+  const t = dec({ mapValue: { fields: (await call("GET", `${api}/ktournament/main`)).fields } }); const id = n => { const x = t.teams.find(y => y.name === n); if (!x) throw new Error("no team " + n); return x.id };
+  for (const n of await listIds("kmatches")) { const d = await call("GET", `${api}/${n.split("/documents/")[1]}`); if (d.fields?.stage?.stringValue === "F") throw new Error("A final already exists"); }
+  const mid = uidGen("m");
+  await call("PATCH", `${api}/kmatches/${mid}`, { fields: enc({ id: mid, no: 5, stage: "F", a: id("MIOT MAVERICKS"), b: id("MPC CHALLENGERS"), status: "scheduled", inn: [], result: "", winner: null, overs: 10, when: "2026-12-13T09:00:00+05:30", pitch: "APS Ground", upd: Date.now() }) });
+  console.log(`::notice title=Final added::Match 5 Final: MIOT MAVERICKS v MPC CHALLENGERS, Sun 13 Dec, APS Ground, 10 overs (${mid})`);
 } else if (ACTION === "restore") {
   // Put back records from a backup file (fetched from the backups branch into restore.json by the workflow).
   // Only overwrites the collections listed in COLS (default: teams, matches and meta, adults + kids). Never deletes anything.
