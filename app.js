@@ -79,7 +79,7 @@ function matrix(overs){const max=Math.ceil(overs/5);return{max,atMax:overs-5*(ma
 function allowedOuts(b){if(b.t==="nb"||b.fh)return["ro"];if(b.t==="wd")return["ro","st"];return null}
 function validW(b){if(!b.w)return null;const ok=allowedOuts(b);return ok&&!ok.includes(b.w.k)?null:b.w}
 function invalidW(b){return!!b.w&&!validW(b)}
-const KINDS=[["b","Bowled"],["c","Caught"],["ro","Run out"],["st","Stumped"],["lbw","LBW"],["hw","Hit wicket"],["x","Other"]];
+const KINDS=[["b","Bowled"],["c","Caught"],["ro","Run out"],["st","Stumped"],["lbw","LBW"],["hw","Hit wicket"],["x","Retired / other"]];
 function dismissal(b){
   const bw=pname(b.bw),f=b.w.f?pname(b.w.f):"";
   switch(b.w.k){
@@ -1154,7 +1154,8 @@ function padHtml(m){
   }else if(c.bw==null){
     const st=innStats(inn),n=Math.floor(st.legal/6)+1,tag=overTag(ovFor(m,i),n),mx=matrix(ovFor(m,i));
     const opts=bowlerOptions(m,i),firstOk=opts.find(o=>!o.disabled&&!o.why)||opts.find(o=>!o.disabled);
-    need=`<div class="panel"><h2>Bowler for over ${n}${tag?" · "+tag:""}</h2>${selectHtml("bw-sel",opts,"Bowler",firstOk?.id)}<p class="kv">For ${ovFor(m,i)} overs: no bowler above ${mx.max} overs, and only ${mx.atMax} may bowl ${mx.max}. Each powerplay and Mascon over needs a different bowler. Breaks are flagged, not blocked.</p><button class="btn pri" data-act="pickBowl">Start over</button><button class="btn" data-act="undo">Undo last ball</button></div>`;
+    const mid=st.cur.length>0;
+    need=`<div class="panel"><h2>${mid?`New bowler to finish over ${n}`:`Bowler for over ${n}`}${tag?" · "+tag:""}</h2>${selectHtml("bw-sel",opts,"Bowler",firstOk?.id)}<p class="kv">For ${ovFor(m,i)} overs: no bowler above ${mx.max} overs, and only ${mx.atMax} may bowl ${mx.max}. Each powerplay and Mascon over needs a different bowler. Breaks are flagged, not blocked.</p><button class="btn pri" data-act="pickBowl">Start over</button><button class="btn" data-act="undo">Undo last ball</button></div>`;
   }
   const startFix=!inn.balls.length?`<div class="panel startfix"><b>Picked the wrong openers or bowler?</b><div class="row-btns"><button class="btn" data-act="backOpeners">Change openers / bowler</button>${m.inn.length===1?`<button class="btn" data-act="backToss">Back to toss</button>`:""}</div></div>`:"";
   if(need)return head+boardHtml(m)+need+editBtn()+otherResultHtml(m);
@@ -1405,7 +1406,10 @@ const acts={
     m.inn.push({bat:el.dataset.bat,bowl:el.dataset.bowl,open:[s,ns],cur:{s,ns,bw},balls:[],closed:false});m.status="live";saveMatch(m)},
   pickBat:el=>{const m=curMatch();const v=$("#nb-sel")?.value;if(!v)return;last(m.inn).cur[el.dataset.slot]=v;saveMatch(m)},
   pickBowl:()=>{const m=curMatch();const v=$("#bw-sel")?.value;if(!v)return;last(m.inn).cur.bw=v;saveMatch(m)},
-  changeBowler:()=>{const m=curMatch(),inn=last(m.inn);if(innStats(inn).cur.length){flash("The bowler can change only at the start of an over. Undo the balls first if this was a mistake.");return}inn.cur.bw=null;saveMatch(m)},
+  changeBowler:()=>{const m=curMatch(),inn=last(m.inn);
+    // Mid-over: the bowler is taken off (injury, too many wides). Balls already bowled stay with him; the new bowler finishes the over.
+    if(innStats(inn).cur.length){const old=inn.cur.bw;ask(`Take ${pname(old)} off in the middle of this over? The balls he has bowled stay with him and the new bowler finishes the over. (Wrong name picked for the whole over? Use ✏️ Edit instead.)`,"Yes, change bowler now",()=>{const m2=curMatch(),i2=last(m2.inn);i2.cur.bw=null;saveMatch(m2)});return}
+    inn.cur.bw=null;saveMatch(m)},
   run:el=>addBall({t:"run",r:+el.dataset.r}),
   sheet:el=>{ui.sheet={k:el.dataset.k,kind:null,wt:"run",out:"s",runs:0,f:""};render()},
   closeSheet:()=>{ui.sheet=null;render()},
