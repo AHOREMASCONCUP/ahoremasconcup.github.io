@@ -163,7 +163,7 @@ function adopt(incoming) {
 }
 
 /* ---------- live sync (tiny messages through free public relays; works on a weak hotspot) ---------- */
-var clients = [], seen = [];
+var clients = [], seen = [], dbg = [], probe = '';
 function publish(i) {
   var c = clients[i];
   if (c && c.connected && S.v > 0) c.publish(TOPIC, JSON.stringify(S), { qos: 1, retain: true });
@@ -189,7 +189,7 @@ function startSync() {
       if (!seen[i] || isNewer(o, seen[i])) seen[i] = { v: o.v, stamp: o.stamp };
       if (isNewer(o, S)) adopt(o);
     });
-    c.on('close', renderConn); c.on('offline', renderConn); c.on('error', function () {});
+    c.on('close', function () { dbg[i] = (dbg[i] || '') + 'c'; renderConn(); }); c.on('offline', renderConn); c.on('error', function (e) { dbg[i] = String(e && e.message || e).slice(0, 40); });
   });
   setInterval(function () {            /* safety net: push again if a relay still holds an older table */
     for (var i = 0; i < clients.length; i++) if (clients[i] && clients[i].connected && (!seen[i] || isNewer(S, seen[i]))) publish(i);
@@ -210,7 +210,7 @@ function renderConn() {
   var n = onlineCount(), el = $('conn');
   el.className = n ? 'on' : '';
   el.lastChild.textContent = n ? 'Live' : 'Offline · this phone only';
-  var s = $('syncInfo'); if (s) s.textContent = 'Sync servers: ' + BROKERS.map(function (u, i) { return 'ABC'[i] + (clients[i] && clients[i].connected ? ' on' : ' off'); }).join(' · ');
+  var s = $('syncInfo'); if (s) s.textContent = 'Sync servers: ' + BROKERS.map(function (u, i) { return 'ABC'[i] + (clients[i] && clients[i].connected ? ' on' : ' off') + (dbg[i] ? ' [' + dbg[i] + ']' : ''); }).join(' · ') + (typeof mqtt === 'undefined' ? ' · no lib' : '') + probe;
 }
 function render() {
   $('sub').textContent = (S.hand ? 'Hand ' + S.hand + ' · ' : '') + 'Blinds ' + S.sb + '/' + S.bb;
@@ -360,6 +360,9 @@ document.addEventListener('click', function (ev) {
 });
 
 render(); startSync(); wake();
+if (/[?&]probe/.test(location.search)) ['wss://ws.postman-echo.com/raw', BROKERS[0], BROKERS[1]].forEach(function (u, k) {
+  try { var w = new WebSocket(u, k ? 'mqtt' : undefined); w.onopen = function () { probe += ' · p' + k + ' open'; renderConn(); w.close(); }; w.onclose = function (e) { probe += ' · p' + k + ' close ' + e.code; renderConn(); }; } catch (e) { probe += ' · p' + k + ' ' + e.message; }
+});
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
