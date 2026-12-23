@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#0b1411">
 <title>Poker Night</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#0b1411;--panel:#14211c;--line:#2a3d35;--felt1:#23785a;--felt2:#0f3f2e;--rail:#3b2717;--gold:#e9c46a;--ink:#f4efe2;--dim:#9db0a6;--red:#e2574c;--blue:#4c9be2;--green:#3ecf8e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -19,7 +21,7 @@ input{font:inherit;color:var(--ink);background:#0d1814;border:1px solid var(--li
 /* top bar */
 #top{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
 #top h1{font-size:16px;margin:0;letter-spacing:.04em;font-weight:700}
-#top .sub{color:var(--dim);font-size:12px}
+#top .sub{color:var(--dim);font-size:12px;white-space:nowrap}
 #conn{margin-left:auto;font-size:12px;padding:4px 9px;border-radius:99px;background:#1b2a24;color:var(--dim);display:flex;align-items:center;gap:6px;white-space:nowrap}
 #conn i{width:8px;height:8px;border-radius:50%;background:#d9a441}
 #conn.on i{background:var(--green)}
@@ -90,8 +92,17 @@ body.menu #shade,body.menu #sheet{display:block}
 .line label{font-size:13px;color:var(--dim);white-space:nowrap}
 .help{font-size:12.5px;color:var(--dim);margin:6px 0}
 #log{font-size:12.5px;color:var(--dim);max-height:180px;overflow:auto;background:#0d1814;border-radius:10px;padding:8px 10px}
-#who{position:fixed;inset:0;background:rgba(6,12,10,.94);z-index:20;display:none;align-items:center;justify-content:center;padding:24px}
-#who.show{display:flex}
+#who,#gate{position:fixed;inset:0;background:rgba(6,12,10,.94);z-index:20;display:none;align-items:center;justify-content:center;padding:24px}
+#who.show,#gate.show{display:flex}
+#gate{z-index:21}
+#gate .box{width:100%;max-width:380px;text-align:center}
+#gate h3{font-size:26px;margin:0 0 6px}
+#gate p{color:var(--dim);margin:0 0 20px}
+#gate .pick{display:block;width:100%;font-size:18px;padding:17px;margin-bottom:10px}
+.chk{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:13px;color:var(--dim)}
+.chk input{width:18px;height:18px;flex:none;padding:0;accent-color:var(--gold)}
+.or{margin:22px 0 10px;color:var(--dim);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.gidBig{font-size:28px;font-weight:800;letter-spacing:.18em;color:var(--gold);padding-right:6px}
 #who .box{width:100%;max-width:380px;text-align:center}
 #who h3{font-size:22px;margin:0 0 4px}
 #who p{color:var(--dim);margin:0 0 16px}
@@ -110,16 +121,17 @@ body.menu #shade,body.menu #sheet{display:block}
 <div id="shade" data-a="closeMenu"></div>
 <div id="sheet"></div>
 <div id="who"><div class="box" id="whoBox"></div></div>
+<div id="gate"><div class="box" id="gateBox"></div></div>
 <div id="toast"></div>
 
-<script src="engine.js?v=3"></script>
-<script src="mqtt.min.js?v=3"></script>
+<script src="engine.js?v=4"></script>
+<script src="mqtt.min.js?v=4"></script>
 <script>
 (function () {
 'use strict';
 var E = Engine;
-var TOPIC = 'pokernight/amc-7Kq2Xw9LpR4sT1/state';
-var BROKERS = ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+var BROKERS = [{ u: 'wss://public.cloud.shiftr.io', o: { username: 'public', password: 'public' } }, { u: 'wss://broker.hivemq.com:8884/mqtt', o: {} }, { u: 'wss://broker.emqx.io:8084/mqtt', o: {} }];
+var CID = 'pn_' + Math.random().toString(16).slice(2, 12);
 var HINT = ['Deal 2 cards to each player', 'Open 3 cards on the table', 'Open the 4th card', 'Open the 5th card'];
 
 /* ---------- storage ---------- */
@@ -128,16 +140,21 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+function validId(x) { return /^[A-Z0-9]{4}$/.test(x); }
+var hashId = (location.hash || '').slice(1).toUpperCase();
+if (validId(hashId)) lsSet('pn_game', hashId);
+var GAME = validId(hashId) ? hashId : (lsGet('pn_game') || '');
+if (!validId(GAME)) GAME = '';
+var KEY = 'pn_state_' + GAME, TOPIC = 'pokernight/v2/' + GAME;
 var S = null;
-try { S = JSON.parse(lsGet('pn_state')); } catch (e) {}
-if (!S || !S.players) S = E.newTable();
-var meName = lsGet('pn_me');                 /* lower-case name, 'watch', or null = not chosen yet */
+if (GAME) { try { S = JSON.parse(lsGet(KEY)); } catch (e) {} if (!valid(S)) S = null; }
+var meName = GAME ? lsGet('pn_me_' + GAME) : null;      /* lower-case name, 'watch', or null = not chosen yet */
+var joinName = GAME ? (lsGet('pn_join_' + GAME) || '') : '';   /* name still waiting to be seated */
 var allMode = lsGet('pn_all') === '1';       /* this phone may act for every seat */
-var hashName = decodeURIComponent((location.hash || '').slice(1)).toLowerCase().trim();
-if (hashName) { meName = hashName; lsSet('pn_me', meName); }
+var installEvt = null, gateDrawn = '', waitedLong = false;
 var raiseOpen = false, raiseAmt = 0, picks = [], menuOpen = false, armed = '', lastTurnBuzz = '';
 
-function me() { for (var i = 0; i < S.players.length; i++) if (S.players[i].name.toLowerCase() === meName) return S.players[i]; return null; }
+function me() { if (!S) return null; for (var i = 0; i < S.players.length; i++) if (S.players[i].name.toLowerCase() === meName) return S.players[i]; return null; }
 function isNewer(a, b) { return a.v > b.v || (a.v === b.v && String(a.stamp) > String(b.stamp)); }
 function valid(o) { return o && typeof o.v === 'number' && Array.isArray(o.players) && typeof o.phase === 'string'; }
 
@@ -153,47 +170,59 @@ function commit(fn, keepUndo) {
 }
 function stampAndSet(next) {
   next.v = S.v + 1; next.stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  S = next; lsSet('pn_state', JSON.stringify(S));
+  S = next; lsSet(KEY, JSON.stringify(S));
   raiseOpen = false; picks = []; armed = '';
   publishAll(); render();
 }
 function adopt(incoming) {
-  S = incoming; lsSet('pn_state', JSON.stringify(S));
+  S = incoming; lsSet(KEY, JSON.stringify(S));
   raiseOpen = false; picks = [];
+  ensureJoined();
   render();
+}
+/* if two people join in the same second one can be overwritten: notice and sit down again */
+function ensureJoined() {
+  if (!joinName || !S) return;
+  var low = joinName.toLowerCase(), here = function () { return S.players.some(function (p) { return p.name.toLowerCase() === low; }); };
+  if (here()) { joinName = ''; lsSet('pn_join_' + GAME, ''); return; }
+  var nm = joinName;
+  setTimeout(function () { if (joinName && !here()) commit(function (t) { return E.addPlayer(t, nm, t.buyin); }); }, 300 + Math.random() * 900);
 }
 
 /* ---------- live sync (tiny messages through free public relays; works on a weak hotspot) ---------- */
 var clients = [], seen = [], dbg = [], probe = '';
 function publish(i) {
   var c = clients[i];
-  if (c && c.connected && S.v > 0) c.publish(TOPIC, JSON.stringify(S), { qos: 1, retain: true });
+  if (c && c.connected && S && S.v > 0) c.publish(TOPIC + '/state', JSON.stringify(S), { qos: 1, retain: true });
 }
 function publishAll() { for (var i = 0; i < clients.length; i++) publish(i); }
 function onlineCount() { return clients.filter(function (c) { return c && c.connected; }).length; }
 function startSync() {
-  if (typeof mqtt === 'undefined') return;
-  BROKERS.forEach(function (url, i) {
+  if (typeof mqtt === 'undefined' || !GAME) return;
+  BROKERS.forEach(function (bk, i) {
     var c;
     try {
-      c = mqtt.connect(url, { clientId: 'pn_' + Math.random().toString(16).slice(2, 12), keepalive: 30, reconnectPeriod: 2500, connectTimeout: 9000, clean: true });
+      var o = { clientId: CID + i, keepalive: 30, reconnectPeriod: 2500, connectTimeout: 9000, clean: true }; for (var k in bk.o) o[k] = bk.o[k];
+      c = mqtt.connect(bk.u, o);
     } catch (e) { return; }
     clients[i] = c;
     c.on('connect', function () {
-      c.subscribe(TOPIC, { qos: 1 });
-      setTimeout(function () { if (!seen[i] || isNewer(S, seen[i])) publish(i); }, 1800);
+      c.subscribe([TOPIC + '/state', TOPIC + '/hello'], { qos: 1 });
+      c.publish(TOPIC + '/hello', CID);
+      setTimeout(function () { if (S && (!seen[i] || isNewer(S, seen[i]))) publish(i); }, 1800);
       renderConn();
     });
     c.on('message', function (t, payload) {
+      if (/\/hello$/.test(t)) { if (payload.toString() !== CID && S && S.v > 0) setTimeout(function () { publish(i); }, Math.random() * 500); return; }
       var o; try { o = JSON.parse(payload.toString()); } catch (e) { return; }
       if (!valid(o)) return;
       if (!seen[i] || isNewer(o, seen[i])) seen[i] = { v: o.v, stamp: o.stamp };
-      if (isNewer(o, S)) adopt(o);
+      if (!S || isNewer(o, S)) adopt(o);
     });
     c.on('close', function () { dbg[i] = (dbg[i] || '') + 'c'; renderConn(); }); c.on('offline', renderConn); c.on('error', function (e) { dbg[i] = String(e && e.message || e).slice(0, 40); });
   });
   setInterval(function () {            /* safety net: push again if a relay still holds an older table */
-    for (var i = 0; i < clients.length; i++) if (clients[i] && clients[i].connected && (!seen[i] || isNewer(S, seen[i]))) publish(i);
+    for (var i = 0; i < clients.length; i++) if (S && clients[i] && clients[i].connected && (!seen[i] || isNewer(S, seen[i]))) publish(i);
     renderConn();
   }, 15000);
   document.addEventListener('visibilitychange', function () {
@@ -213,8 +242,27 @@ function renderConn() {
   el.lastChild.textContent = n ? 'Live' : 'Offline · this phone only';
   var s = $('syncInfo'); if (s) s.textContent = 'Sync servers: ' + BROKERS.map(function (u, i) { return 'ABC'[i] + (clients[i] && clients[i].connected ? ' on' : ' off') + (dbg[i] ? ' [' + dbg[i] + ']' : ''); }).join(' · ') + (typeof mqtt === 'undefined' ? ' · no lib' : '') + probe;
 }
+function gate(html, key) {
+  var g = $('gate'); g.className = html ? 'show' : '';
+  if (html && gateDrawn !== key) { gateDrawn = key; $('gateBox').innerHTML = html; }
+  if (!html) gateDrawn = '';
+}
 function render() {
-  $('sub').textContent = (S.hand ? 'Hand ' + S.hand + ' · ' : '') + 'Blinds ' + S.sb + '/' + S.bb;
+  if (!GAME) {
+    gate('<h3>Poker Night</h3><p>Chips and betting on your phones.<br>The cards stay on the table.</p>' +
+      '<button class="pick" style="background:var(--gold);color:#221a05" data-a="host">Host a new game</button>' +
+      '<label class="chk"><input type="checkbox" id="useSix" checked> Seat the usual six (Jainam, Akshay, Pakshal, Ankit, Sayyam, Aman)</label>' +
+      '<div class="or">or join a game</div>' +
+      '<div class="line"><input id="gid" placeholder="Game ID" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;text-align:center;font-size:20px;letter-spacing:.2em"><button class="sm on" data-a="joinGame" style="padding:14px 20px">Join</button></div>', 'land');
+    if ($('gid')) $('gid').onkeydown = function (e) { if (e.key === 'Enter') joinGame(); };
+    return;
+  }
+  if (!S) {
+    gate('<h3>Joining game ' + GAME + '</h3><p>' + (waitedLong ? 'Can\u2019t find this game yet. Check the ID, and ask the host to keep the game open on their phone.' : 'Looking for the table\u2026') + '</p><button class="pick" style="background:none;border:1px solid var(--line);color:var(--dim)" data-a="leaveNow">Back</button>', 'wait' + waitedLong);
+    renderConn(); return;
+  }
+  gate('');
+  $('sub').textContent = 'ID ' + GAME + ' · ' + (S.hand ? 'Hand ' + S.hand + ' · ' : '') + S.sb + '/' + S.bb;
   renderTable(); renderAction(); renderConn(); renderWho();
   if (menuOpen) renderMenu();
   var m = me();
@@ -289,7 +337,7 @@ function syncRaise() {
   if ($('rgo')) $('rgo').textContent = raiseLabel(r);
 }
 function renderWho() {
-  var show = meName === null;
+  var show = !!S && meName === null;
   $('who').className = show ? 'show' : '';
   if (!show) return;
   var typed = $('joinName') ? $('joinName').value : '', hadFocus = document.activeElement && document.activeElement.id === 'joinName';
@@ -304,13 +352,28 @@ function join() {
   var nm = $('joinName').value.trim(); if (!nm) { toast('Type your name'); return; }
   var low = nm.toLowerCase();
   if (!S.players.some(function (p) { return p.name.toLowerCase() === low; })) { if (!commit(function (s) { return E.addPlayer(s, nm, s.buyin); })) return; }
-  meName = low.slice(0, 14); lsSet('pn_me', meName); $('joinName').value = ''; render();
+  joinName = nm.slice(0, 14); lsSet('pn_join_' + GAME, joinName);
+  meName = low.slice(0, 14); lsSet('pn_me_' + GAME, meName); $('joinName').value = ''; render();
 }
-function linkFor(p) { return location.origin + location.pathname + '#' + encodeURIComponent(p.name.toLowerCase()); }
+function inviteLink() { return location.origin + location.pathname + '#' + GAME; }
+function joinGame() {
+  var id = ($('gid').value || '').toUpperCase().trim();
+  if (!validId(id)) { toast('Game ID is 4 letters or numbers'); return; }
+  lsSet('pn_game', id); location.hash = id; location.reload();
+}
+function hostGame() {
+  var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', id = '';
+  for (var i = 0; i < 4; i++) id += abc[Math.floor(Math.random() * abc.length)];
+  var t = $('useSix') && $('useSix').checked ? E.newTable() : E.newTable([]);
+  t.v = 1; t.stamp = Date.now().toString(36) + 'host';
+  lsSet('pn_state_' + id, JSON.stringify(t)); lsSet('pn_game', id); location.hash = id; location.reload();
+}
+function leaveGame() { lsSet('pn_game', ''); try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } location.reload(); }
 function renderMenu() {
   var keep = {}, act = document.activeElement && document.activeElement.id;
   ['addName', 'addBuy', 'topAmt', 'sbIn', 'bbIn'].forEach(function (id) { if ($(id)) keep[id] = $(id).value; });
   var m = me(), idle = S.phase === 'idle', h = '';
+  h += '<h2>Game ID</h2><div class="line"><div class="gidBig">' + GAME + '</div><button class="sm on" data-a="invite" style="flex:1">Share invite</button></div><div class="help">Others open the same website, type this ID and their name.</div>';
   h += '<h2>This phone</h2><div class="line"><div style="flex:1">Playing as <b>' + (m ? esc(m.name) : 'nobody (watching)') + '</b></div><button class="sm" data-a="switch">Change</button></div>';
   h += '<div class="line"><div style="flex:1">Run every seat from this phone<div class="help" style="margin:2px 0 0">For when the others have no internet, or someone has no phone.</div></div><button class="sm' + (allMode ? ' on' : '') + '" data-a="all">' + (allMode ? 'ON' : 'OFF') + '</button></div>';
   h += '<h2>Players · chips · profit / loss</h2>';
@@ -326,8 +389,8 @@ function renderMenu() {
   h += '<div class="help">Seats go clockwise in this order. ▲ moves a player one seat earlier. Seats, removals and chips can be changed between hands.</div>';
   h += '<h2>Add a player</h2><div class="line"><input id="addName" placeholder="Name" maxlength="14"><input id="addBuy" class="num" inputmode="numeric" value="' + S.buyin + '" style="width:90px"><button class="sm on" data-a="add">Add</button></div><div class="help">New players join from the next hand. Up to ' + E.MAX_PLAYERS + ' at the table.</div>';
   h += '<h2>Blinds</h2><div class="line"><label>Small</label><input id="sbIn" class="num" inputmode="numeric" value="' + S.sb + '"><label>Big</label><input id="bbIn" class="num" inputmode="numeric" value="' + S.bb + '"><button class="sm" data-a="blinds"' + (idle ? '' : ' disabled') + '>Set</button></div>';
-  h += '<h2>Join links</h2><div class="help">Each player opens their own link once; the phone remembers the seat.</div><div class="line"><button class="sm on" data-a="copyLinks" style="flex:1">Copy all links for WhatsApp</button></div>';
-  h += '<h2>Fix a mistake</h2><div class="line"><button class="sm" data-a="undo" style="flex:1"' + (S.prev ? '' : ' disabled') + '>Undo last action</button><button class="sm warn" data-a="reset" style="flex:1">' + (armed === 'reset' ? 'Tap again to wipe' : 'New game (reset all)') + '</button></div>';
+  h += '<h2>Fix a mistake</h2><div class="line"><button class="sm" data-a="undo" style="flex:1"' + (S.prev ? '' : ' disabled') + '>Undo last action</button><button class="sm warn" data-a="reset" style="flex:1">' + (armed === 'reset' ? 'Tap again to reset' : 'Reset chips to ' + S.buyin) + '</button></div>';
+  h += '<h2>App</h2><div class="line">' + (installEvt ? '<button class="sm on" data-a="install" style="flex:1">Install as an app</button>' : '<div class="help" style="flex:1;margin:0">To install: browser menu \u22ee then \u201cAdd to Home screen\u201d.</div>') + '<button class="sm warn" data-a="leave">' + (armed === 'leave' ? 'Sure?' : 'Leave game') + '</button></div>';
   h += '<h2>Hand history</h2><div id="log">' + (S.log.length ? S.log.slice().reverse().map(esc).join('<br>') : 'Nothing yet') + '</div>';
   h += '<div class="help" id="syncInfo" style="margin-top:12px"></div><div class="row" style="margin-top:10px"><button class="btn ghost" data-a="closeMenu">Close</button></div>';
   $('sheet').innerHTML = h;
@@ -359,20 +422,28 @@ document.addEventListener('click', function (ev) {
   else if (a === 'pick') { var k = picks.indexOf(id); if (k >= 0) picks.splice(k, 1); else picks.push(id); renderAction(); }
   else if (a === 'award') { var ws = picks.slice(); commit(function (s) { return E.award(s, ws); }); }
   else if (a === 'join') join();
-  else if (a === 'iam') { meName = t.dataset.n; lsSet('pn_me', meName); render(); }
-  else if (a === 'switch') { meName = null; setMenu(false); render(); }
+  else if (a === 'iam') { meName = t.dataset.n; lsSet('pn_me_' + GAME, meName); render(); }
+  else if (a === 'host') hostGame();
+  else if (a === 'joinGame') joinGame();
+  else if (a === 'leaveNow') leaveGame();
+  else if (a === 'leave') { if (armed !== 'leave') { armed = 'leave'; renderMenu(); } else leaveGame(); }
+  else if (a === 'invite') copy('Join my poker game.\nGame ID: ' + GAME + '\n' + inviteLink());
+  else if (a === 'install') { if (installEvt) { installEvt.prompt(); installEvt = null; renderMenu(); } }
+  else if (a === 'switch') { meName = null; lsSet('pn_me_' + GAME, ''); meName = null; setMenu(false); render(); }
   else if (a === 'all') { allMode = !allMode; lsSet('pn_all', allMode ? '1' : '0'); render(); }
   else if (a === 'top') { var amt2 = $('topAmt').value; commit(function (s) { return E.rebuy(s, id, amt2); }, false); }
   else if (a === 'up') commit(function (s) { return E.movePlayer(s, id, -1); });
   else if (a === 'remove') { if (armed !== 'rm' + id) { armed = 'rm' + id; renderMenu(); } else commit(function (s) { return E.removePlayer(s, id); }, false); }
   else if (a === 'add') { var nm = $('addName').value, by = $('addBuy').value; if (commit(function (s) { return E.addPlayer(s, nm, by); }, false)) { $('addName').value = ''; } }
   else if (a === 'blinds') { var sb = $('sbIn').value, bb = $('bbIn').value; commit(function (s) { return E.setBlinds(s, sb, bb); }, false); }
-  else if (a === 'copyLinks') copy('Poker Night. Tap your own link:\n' + S.players.map(function (p) { return p.name + ': ' + linkFor(p); }).join('\n'));
   else if (a === 'undo') { if (S.prev) { var back = JSON.parse(S.prev); back.log = (back.log || []).concat(['(last action undone)']); stampAndSet(back); toast('Undone'); } }
-  else if (a === 'reset') { if (armed !== 'reset') { armed = 'reset'; renderMenu(); } else { var fresh = E.newTable(); stampAndSet(fresh); toast('New game: 6 players, 500 each'); } }
+  else if (a === 'reset') { if (armed !== 'reset') { armed = 'reset'; renderMenu(); } else { var fresh = E.newTable(S.players.map(function (p) { return p.name; }), S.buyin); fresh.sb = S.sb; fresh.bb = S.bb; fresh.minRaise = S.bb; stampAndSet(fresh); toast('Chips reset to ' + S.buyin + ' each'); } }
 });
 
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; if (menuOpen) renderMenu(); });
+if (meName === '') meName = null;
 render(); startSync(); wake();
+if (GAME && !S) setTimeout(function () { if (!S) { waitedLong = true; render(); } }, 9000);
 if (/[?&]probe/.test(location.search)) ['wss://ws.postman-echo.com/raw', BROKERS[0], BROKERS[1]].forEach(function (u, k) {
   try { var w = new WebSocket(u, k ? 'mqtt' : undefined); w.onopen = function () { probe += ' · p' + k + ' open'; renderConn(); w.close(); }; w.onclose = function (e) { probe += ' · p' + k + ' close ' + e.code; renderConn(); }; } catch (e) { probe += ' · p' + k + ' ' + e.message; }
 });
