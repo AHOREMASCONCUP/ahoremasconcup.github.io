@@ -80,7 +80,8 @@ body.menu #shade,body.menu #sheet{display:block}
 .prow .pn{flex:1;min-width:0}
 .prow .pn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prow .pn span{font-size:12px;color:var(--dim)}
-.prow .net{font-weight:800;width:58px;text-align:right}
+.prow .net{font-weight:800;width:44px;text-align:right}
+.prow .sm{padding:9px 8px}
 .pos{color:var(--green)}.neg{color:var(--red)}
 .sm{padding:9px 10px;border-radius:10px;background:#22342d;font-size:13px;font-weight:700;white-space:nowrap}
 .sm.warn{background:#3a2422;color:#ffb3ab}
@@ -317,11 +318,12 @@ function renderMenu() {
     var net = p.stack + (p.inHand ? p.total : 0) - p.bought;
     h += '<div class="prow"><div class="pn"><b>' + esc(p.name) + '</b><span class="num">' + p.stack + ' chips · bought in ' + p.bought + '</span></div>' +
       '<div class="net num ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + (net > 0 ? '+' : '') + net + '</div>' +
+      '<button class="sm" data-a="up" data-id="' + p.id + '"' + (idle && S.players[0].id !== p.id ? '' : ' disabled') + ' aria-label="Move seat earlier">▲</button>' +
       '<button class="sm" data-a="top" data-id="' + p.id + '"' + (p.inHand ? ' disabled' : '') + '>+ Chips</button>' +
       '<button class="sm warn" data-a="remove" data-id="' + p.id + '"' + (idle ? '' : ' disabled') + '>' + (armed === 'rm' + p.id ? 'Sure?' : 'Remove') + '</button></div>';
   });
   h += '<div class="line"><label>“+ Chips” adds</label><input id="topAmt" class="num" inputmode="numeric" value="' + S.buyin + '" style="width:90px"></div>';
-  if (!idle) h += '<div class="help">Players can be removed, and chips added, between hands.</div>';
+  h += '<div class="help">Seats go clockwise in this order. ▲ moves a player one seat earlier. Seats, removals and chips can be changed between hands.</div>';
   h += '<h2>Add a player</h2><div class="line"><input id="addName" placeholder="Name" maxlength="14"><input id="addBuy" class="num" inputmode="numeric" value="' + S.buyin + '" style="width:90px"><button class="sm on" data-a="add">Add</button></div><div class="help">New players join from the next hand. Up to ' + E.MAX_PLAYERS + ' at the table.</div>';
   h += '<h2>Blinds</h2><div class="line"><label>Small</label><input id="sbIn" class="num" inputmode="numeric" value="' + S.sb + '"><label>Big</label><input id="bbIn" class="num" inputmode="numeric" value="' + S.bb + '"><button class="sm" data-a="blinds"' + (idle ? '' : ' disabled') + '>Set</button></div>';
   h += '<h2>Join links</h2><div class="help">Each player opens their own link once; the phone remembers the seat.</div><div class="line"><button class="sm on" data-a="copyLinks" style="flex:1">Copy all links for WhatsApp</button></div>';
@@ -361,6 +363,7 @@ document.addEventListener('click', function (ev) {
   else if (a === 'switch') { meName = null; setMenu(false); render(); }
   else if (a === 'all') { allMode = !allMode; lsSet('pn_all', allMode ? '1' : '0'); render(); }
   else if (a === 'top') { var amt2 = $('topAmt').value; commit(function (s) { return E.rebuy(s, id, amt2); }, false); }
+  else if (a === 'up') commit(function (s) { return E.movePlayer(s, id, -1); });
   else if (a === 'remove') { if (armed !== 'rm' + id) { armed = 'rm' + id; renderMenu(); } else commit(function (s) { return E.removePlayer(s, id); }, false); }
   else if (a === 'add') { var nm = $('addName').value, by = $('addBuy').value; if (commit(function (s) { return E.addPlayer(s, nm, by); }, false)) { $('addName').value = ''; } }
   else if (a === 'blinds') { var sb = $('sbIn').value, bb = $('bbIn').value; commit(function (s) { return E.setBlinds(s, sb, bb); }, false); }

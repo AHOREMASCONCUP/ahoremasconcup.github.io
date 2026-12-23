@@ -4,7 +4,7 @@
   'use strict';
 
   var STREETS = ['Pre-flop', 'Flop', 'Turn', 'River'];
-  var DEFAULT_NAMES = ['Jainam', 'Pakshal', 'Aman', 'Akshay', 'Ankit', 'Sayyam'];
+  var DEFAULT_NAMES = ['Jainam', 'Akshay', 'Pakshal', 'Ankit', 'Sayyam', 'Aman'];
   var MAX_PLAYERS = 9;
 
   function uid() { return Math.random().toString(36).slice(2, 8); }
@@ -197,6 +197,14 @@
     return null;
   }
 
+  /* shift a player one seat earlier (dir -1) or later (dir 1) in the order of play */
+  function movePlayer(S, id, dir) {
+    if (S.phase !== 'idle') return 'Change seats between hands';
+    var i = idx(S, id), j = i + dir; if (i < 0 || j < 0 || j >= S.players.length) return null;
+    var t = S.players[i]; S.players[i] = S.players[j]; S.players[j] = t;
+    return null;
+  }
+
   function rebuy(S, id, amt) {
     var p = P(S, id); if (!p) return 'Player not found';
     amt = Math.floor(Number(amt)); if (!(amt > 0)) return 'Amount must be more than 0';
@@ -215,6 +223,6 @@
 
   var api = { STREETS: STREETS, MAX_PLAYERS: MAX_PLAYERS, newTable: newTable, P: P, idx: idx, live: live, active: active,
     potTotal: potTotal, startHand: startHand, toCall: toCall, raiseRange: raiseRange, act: act, award: award,
-    addPlayer: addPlayer, removePlayer: removePlayer, rebuy: rebuy, setBlinds: setBlinds };
+    addPlayer: addPlayer, movePlayer: movePlayer, removePlayer: removePlayer, rebuy: rebuy, setBlinds: setBlinds };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(this);
