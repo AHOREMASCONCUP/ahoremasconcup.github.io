@@ -291,10 +291,19 @@ function renderWho() {
   var show = meName === null;
   $('who').className = show ? 'show' : '';
   if (!show) return;
-  var h = '<h3>Who are you?</h3><p>Pick your seat. This phone will remember it.</p>';
+  var typed = $('joinName') ? $('joinName').value : '', hadFocus = document.activeElement && document.activeElement.id === 'joinName';
+  var h = '<h3>Who are you?</h3><p>Type your name to join, or tap it below.</p><div class="line" style="margin-bottom:14px"><input id="joinName" placeholder="Your name" maxlength="14" autocomplete="off"><button class="sm on" data-a="join" style="padding:12px 18px">Join</button></div>';
   S.players.forEach(function (p) { h += '<button class="pick" data-a="iam" data-n="' + esc(p.name.toLowerCase()) + '">' + esc(p.name) + '</button>'; });
   h += '<button class="pick" style="background:none;border:1px solid var(--line);color:var(--dim)" data-a="iam" data-n="watch">Just watching</button>';
   $('whoBox').innerHTML = h;
+  $('joinName').value = typed; if (hadFocus) $('joinName').focus();
+  $('joinName').onkeydown = function (e) { if (e.key === 'Enter') join(); };
+}
+function join() {
+  var nm = $('joinName').value.trim(); if (!nm) { toast('Type your name'); return; }
+  var low = nm.toLowerCase();
+  if (!S.players.some(function (p) { return p.name.toLowerCase() === low; })) { if (!commit(function (s) { return E.addPlayer(s, nm, s.buyin); })) return; }
+  meName = low.slice(0, 14); lsSet('pn_me', meName); $('joinName').value = ''; render();
 }
 function linkFor(p) { return location.origin + location.pathname + '#' + encodeURIComponent(p.name.toLowerCase()); }
 function renderMenu() {
@@ -347,6 +356,7 @@ document.addEventListener('click', function (ev) {
   else if (a === 'rgo') { var w = S.turn, amt = raiseAmt; commit(function (s) { return E.act(s, w, 'raise', amt); }); }
   else if (a === 'pick') { var k = picks.indexOf(id); if (k >= 0) picks.splice(k, 1); else picks.push(id); renderAction(); }
   else if (a === 'award') { var ws = picks.slice(); commit(function (s) { return E.award(s, ws); }); }
+  else if (a === 'join') join();
   else if (a === 'iam') { meName = t.dataset.n; lsSet('pn_me', meName); render(); }
   else if (a === 'switch') { meName = null; setMenu(false); render(); }
   else if (a === 'all') { allMode = !allMode; lsSet('pn_all', allMode ? '1' : '0'); render(); }
