@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b1411">
+<title>Poker Night</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0b1411;--panel:#14211c;--line:#2a3d35;--felt1:#23785a;--felt2:#0f3f2e;--rail:#3b2717;--gold:#e9c46a;--ink:#f4efe2;--dim:#9db0a6;--red:#e2574c;--blue:#4c9be2;--green:#3ecf8e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;max-width:560px;margin:0 auto;user-select:none}
+button{font:inherit;color:inherit;border:0;border-radius:12px;padding:0;cursor:pointer;background:none}
+input{font:inherit;color:var(--ink);background:#0d1814;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0;width:100%}
+.num{font-variant-numeric:tabular-nums}
+
+/* top bar */
+#top{display:flex;align-items:center;gap:10px;padding:10px 14px 6px}
+#top h1{font-size:16px;margin:0;letter-spacing:.04em;font-weight:700}
+#top .sub{color:var(--dim);font-size:12px}
+#conn{margin-left:auto;font-size:12px;padding:4px 9px;border-radius:99px;background:#1b2a24;color:var(--dim);display:flex;align-items:center;gap:6px;white-space:nowrap}
+#conn i{width:8px;height:8px;border-radius:50%;background:#d9a441}
+#conn.on i{background:var(--green)}
+#menuBtn{width:40px;height:40px;border-radius:12px;background:#1b2a24;font-size:20px;line-height:1}
+
+/* table */
+#tableWrap{flex:1;min-height:0;position:relative;margin:4px 8px}
+#felt{position:absolute;inset:9% 13%;border-radius:999px;background:radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2));border:10px solid var(--rail);box-shadow:inset 0 0 40px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.5)}
+#center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;width:54%}
+#center .street{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#cfe6da}
+#center .pot{font-size:34px;font-weight:800;color:var(--gold);line-height:1.1}
+#center .potl{font-size:11px;color:#cfe6da;letter-spacing:.1em;text-transform:uppercase}
+#center .hint{font-size:12.5px;color:#e6f2ea;margin-top:4px}
+.seat{position:absolute;transform:translate(-50%,-50%);width:86px;padding:6px 4px 5px;border-radius:14px;background:var(--panel);border:2px solid var(--line);text-align:center;transition:opacity .2s,border-color .2s,box-shadow .2s}
+.seat .nm{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .st{font-size:15px;color:var(--gold);font-weight:700}
+.seat .tag{font-size:10.5px;color:var(--dim);min-height:14px;white-space:nowrap}
+.seat.me{border-color:#5d7a6d;background:#1a2b25}
+.seat.turn{border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,196,106,.25),0 0 22px rgba(233,196,106,.45)}
+.seat.fold,.seat.out{opacity:.42}
+.seat.allin .tag{color:var(--red);font-weight:700}
+.seat .dl{position:absolute;right:-9px;top:-9px;width:22px;height:22px;border-radius:50%;background:#fff;color:#111;font:800 12px/22px system-ui;font-style:normal;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.bet{position:absolute;transform:translate(-50%,-50%);background:rgba(0,0,0,.55);border:1px solid rgba(233,196,106,.6);color:var(--gold);font-weight:700;font-size:12.5px;padding:2px 8px;border-radius:99px}
+
+/* action bar */
+#action{padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);border-radius:18px 18px 0 0}
+#action .who{font-size:13px;color:var(--dim);margin-bottom:8px;text-align:center}
+#action .who b{color:var(--ink)}
+.row{display:flex;gap:8px}
+.btn{flex:1;padding:15px 6px;font-weight:800;font-size:16px;border-radius:14px;background:#22342d;line-height:1.1}
+.btn small{display:block;font-weight:600;font-size:12px;opacity:.85;margin-top:2px}
+.btn:active{filter:brightness(1.25)}
+.btn.fold{background:#3a2422;color:#ffb3ab}
+.btn.call{background:#1f4a39;color:#b9f5d8}
+.btn.raise{background:#4b3c14;color:#ffe29a}
+.btn.go{background:var(--gold);color:#221a05}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--dim);font-weight:600;font-size:14px;padding:11px 6px}
+.btn[disabled]{opacity:.35}
+#raiseBox{margin-bottom:10px}
+#raiseBox .amt{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#raiseBox .amt button{width:48px;height:44px;background:#22342d;font-size:22px;font-weight:700}
+#raiseBox .amt .val{flex:1;text-align:center;font-size:26px;font-weight:800;color:var(--gold)}
+#raiseBox input[type=range]{padding:0;border:0;background:none;accent-color:var(--gold);height:30px}
+.chips{display:flex;gap:6px;margin:6px 0 2px}
+.chip{flex:1;padding:9px 2px;border-radius:10px;background:#22342d;font-size:13px;font-weight:700}
+.pick{flex:1 1 30%;padding:13px 4px;border-radius:12px;background:#22342d;font-weight:700;border:2px solid transparent}
+.pick.sel{border-color:var(--gold);background:#4b3c14;color:#ffe29a}
+.wrap{flex-wrap:wrap}
+.note{text-align:center;color:var(--gold);font-weight:700;margin-bottom:8px}
+
+/* sheet + overlay */
+#shade{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:10}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:88dvh;overflow:auto;background:var(--panel);border-radius:20px 20px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));display:none;z-index:11;user-select:text}
+body.menu #shade,body.menu #sheet{display:block}
+#sheet h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:18px 0 8px;font-weight:700}
+#sheet h2:first-child{margin-top:4px}
+.prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.prow .pn{flex:1;min-width:0}
+.prow .pn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .pn span{font-size:12px;color:var(--dim)}
+.prow .net{font-weight:800;width:58px;text-align:right}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.sm{padding:9px 10px;border-radius:10px;background:#22342d;font-size:13px;font-weight:700;white-space:nowrap}
+.sm.warn{background:#3a2422;color:#ffb3ab}
+.sm.on{background:var(--gold);color:#221a05}
+.line{display:flex;gap:8px;align-items:center;margin:8px 0}
+.line label{font-size:13px;color:var(--dim);white-space:nowrap}
+.help{font-size:12.5px;color:var(--dim);margin:6px 0}
+#log{font-size:12.5px;color:var(--dim);max-height:180px;overflow:auto;background:#0d1814;border-radius:10px;padding:8px 10px}
+#who{position:fixed;inset:0;background:rgba(6,12,10,.94);z-index:20;display:none;align-items:center;justify-content:center;padding:24px}
+#who.show{display:flex}
+#who .box{width:100%;max-width:380px;text-align:center}
+#who h3{font-size:22px;margin:0 0 4px}
+#who p{color:var(--dim);margin:0 0 16px}
+#who .pick{display:block;width:100%;margin-bottom:8px;font-size:17px;padding:15px}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#fff;color:#111;font-weight:700;padding:10px 16px;border-radius:12px;z-index:30;display:none;max-width:90vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<div id="top">
+  <div><h1>POKER NIGHT</h1><div class="sub num" id="sub"></div></div>
+  <div id="conn"><i></i><span>Connecting…</span></div>
+  <button id="menuBtn" data-a="menu" aria-label="Menu">☰</button>
+</div>
+<div id="tableWrap"><div id="felt"></div><div id="center"></div><div id="seats"></div></div>
+<div id="action"></div>
+<div id="shade" data-a="closeMenu"></div>
+<div id="sheet"></div>
+<div id="who"><div class="box" id="whoBox"></div></div>
+<div id="toast"></div>
+
+<script src="engine.js"></script>
+<script src="mqtt.min.js"></script>
+<script>
+(function () {
+'use strict';
+var E = Engine;
+var TOPIC = 'pokernight/amc-7Kq2Xw9LpR4sT1/state';
+var BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+var HINT = ['Deal 2 cards to each player', 'Open 3 cards on the table', 'Open the 4th card', 'Open the 5th card'];
+
+/* ---------- storage ---------- */
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+var S = null;
+try { S = JSON.parse(lsGet('pn_state')); } catch (e) {}
+if (!S || !S.players) S = E.newTable();
+var meName = lsGet('pn_me');                 /* lower-case name, 'watch', or null = not chosen yet */
+var allMode = lsGet('pn_all') === '1';       /* this phone may act for every seat */
+var hashName = decodeURIComponent((location.hash || '').slice(1)).toLowerCase().trim();
+if (hashName) { meName = hashName; lsSet('pn_me', meName); }
+var raiseOpen = false, raiseAmt = 0, picks = [], menuOpen = false, armed = '', lastTurnBuzz = '';
+
+function me() { for (var i = 0; i < S.players.length; i++) if (S.players[i].name.toLowerCase() === meName) return S.players[i]; return null; }
+function isNewer(a, b) { return a.v > b.v || (a.v === b.v && String(a.stamp) > String(b.stamp)); }
+function valid(o) { return o && typeof o.v === 'number' && Array.isArray(o.players) && typeof o.phase === 'string'; }
+
+/* ---------- changing the table ---------- */
+function commit(fn, keepUndo) {
+  var old = JSON.parse(JSON.stringify(S)); var prev = old.prev; delete old.prev;
+  var next = JSON.parse(JSON.stringify(old));
+  var err = fn(next);
+  if (err) { toast(err); return false; }
+  next.prev = JSON.stringify(old);
+  stampAndSet(next);
+  return true;
+}
+function stampAndSet(next) {
+  next.v = S.v + 1; next.stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  S = next; lsSet('pn_state', JSON.stringify(S));
+  raiseOpen = false; picks = []; armed = '';
+  publishAll(); render();
+}
+function adopt(incoming) {
+  S = incoming; lsSet('pn_state', JSON.stringify(S));
+  raiseOpen = false; picks = [];
+  render();
+}
+
+/* ---------- live sync (tiny messages through free public relays; works on a weak hotspot) ---------- */
+var clients = [], seen = [];
+function publish(i) {
+  var c = clients[i];
+  if (c && c.connected && S.v > 0) c.publish(TOPIC, JSON.stringify(S), { qos: 1, retain: true });
+}
+function publishAll() { for (var i = 0; i < clients.length; i++) publish(i); }
+function onlineCount() { return clients.filter(function (c) { return c && c.connected; }).length; }
+function startSync() {
+  if (typeof mqtt === 'undefined') return;
+  BROKERS.forEach(function (url, i) {
+    var c;
+    try {
+      c = mqtt.connect(url, { clientId: 'pn_' + Math.random().toString(16).slice(2, 12), keepalive: 30, reconnectPeriod: 2500, connectTimeout: 9000, clean: true });
+    } catch (e) { return; }
+    clients[i] = c;
+    c.on('connect', function () {
+      c.subscribe(TOPIC, { qos: 1 });
+      setTimeout(function () { if (!seen[i] || isNewer(S, seen[i])) publish(i); }, 1800);
+      renderConn();
+    });
+    c.on('message', function (t, payload) {
+      var o; try { o = JSON.parse(payload.toString()); } catch (e) { return; }
+      if (!valid(o)) return;
+      if (!seen[i] || isNewer(o, seen[i])) seen[i] = { v: o.v, stamp: o.stamp };
+      if (isNewer(o, S)) adopt(o);
+    });
+    c.on('close', renderConn); c.on('offline', renderConn); c.on('error', function () {});
+  });
+  setInterval(function () {            /* safety net: push again if a relay still holds an older table */
+    for (var i = 0; i < clients.length; i++) if (clients[i] && clients[i].connected && (!seen[i] || isNewer(S, seen[i]))) publish(i);
+    renderConn();
+  }, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    clients.forEach(function (c) { if (c && !c.connected) { try { c.reconnect(); } catch (e) {} } });
+    wake();
+  });
+}
+var wakeLock = null;
+function wake() { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').then(function (w) { wakeLock = w; }).catch(function () {}); } catch (e) {} }
+
+/* ---------- drawing ---------- */
+function toast(t) { var el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(function () { el.style.display = 'none'; }, 2600); }
+function renderConn() {
+  var n = onlineCount(), el = $('conn');
+  el.className = n ? 'on' : '';
+  el.lastChild.textContent = n ? 'Live' : 'Offline · this phone only';
+  var s = $('syncInfo'); if (s) s.textContent = n + ' of ' + BROKERS.length + ' sync servers connected';
+}
+function render() {
+  $('sub').textContent = (S.hand ? 'Hand ' + S.hand + ' · ' : '') + 'Blinds ' + S.sb + '/' + S.bb;
+  renderTable(); renderAction(); renderConn(); renderWho();
+  if (menuOpen) renderMenu();
+  var m = me();
+  if (S.phase === 'bet' && m && S.turn === m.id) { var key = S.v + ':' + S.turn; if (lastTurnBuzz !== key) { lastTurnBuzz = key; try { navigator.vibrate && navigator.vibrate(140); } catch (e) {} } }
+}
+function renderTable() {
+  var n = S.players.length, m = me(), mi = m ? E.idx(S, m.id) : 0, html = '';
+  S.players.forEach(function (p, i) {
+    var a = Math.PI / 2 + (i - mi) * 2 * Math.PI / n, cx = Math.cos(a), cy = Math.sin(a);
+    var x = 50 + 39 * cx, y = 50 + 42 * cy, bx = 50 + 20 * cx, by = 50 + 25 * cy;
+    var cls = 'seat', tag = p.last || '';
+    if (m && p.id === m.id) { cls += ' me'; if (!tag) tag = 'You'; }
+    if (S.phase !== 'idle') {
+      if (!p.inHand) { cls += ' out'; tag = 'Sitting out'; }
+      else if (p.folded) cls += ' fold';
+      else if (p.allin) { cls += ' allin'; tag = tag || 'All-in'; }
+      if (S.turn === p.id) cls += ' turn';
+    } else if (p.stack === 0) { cls += ' out'; tag = 'Out of chips'; }
+    html += '<div class="' + cls + '" style="left:' + x.toFixed(1) + '%;top:' + y.toFixed(1) + '%"><div class="nm">' + esc(p.name) + '</div><div class="st num">' + p.stack + '</div><div class="tag">' + esc(tag) + '</div>' + (S.dealer === p.id && S.hand ? '<i class="dl">D</i>' : '') + '</div>';
+    if (p.bet > 0) html += '<div class="bet num" style="left:' + bx.toFixed(1) + '%;top:' + by.toFixed(1) + '%">' + p.bet + '</div>';
+  });
+  $('seats').innerHTML = html;
+  var pot = E.potTotal(S), c = '';
+  if (S.phase === 'bet') c = '<div class="street">' + E.STREETS[S.street] + '</div><div class="pot num">' + pot + '</div><div class="potl">Pot</div><div class="hint">' + HINT[S.street] + '</div>';
+  else if (S.phase === 'show') c = '<div class="street">Showdown</div><div class="pot num">' + pot + '</div><div class="potl">Pot</div><div class="hint">Show your cards</div>';
+  else c = '<div class="street">' + (S.hand ? 'Hand ' + S.hand + ' done' : 'Ready') + '</div><div class="hint">' + (S.note ? esc(S.note) : 'Shuffle up and deal') + '</div>';
+  $('center').innerHTML = c;
+}
+function renderAction() {
+  var el = $('action'), m = me(), h = '';
+  if (S.phase === 'idle') {
+    var ok = S.players.filter(function (p) { return p.stack > 0; }).length >= 2;
+    if (S.note) h += '<div class="note">' + esc(S.note) + '</div>';
+    h += '<div class="row"><button class="btn go" data-a="deal"' + (ok ? '' : ' disabled') + '>Deal hand ' + (S.hand + 1) + '</button></div>';
+    if (!ok) h += '<div class="who" style="margin:8px 0 0">Need at least 2 players with chips. Add chips from the menu.</div>';
+  } else if (S.phase === 'show') {
+    var q = S.pots[0], label = (S.pots.length > 1 ? 'Main pot' : 'Pot');
+    h += '<div class="who">Who won the <b>' + label + ' · ' + q.amt + '</b>?' + (S.pots.length > 1 ? ' (then ' + (S.pots.length - 1) + ' side pot' + (S.pots.length > 2 ? 's' : '') + ')' : '') + ' Tap two names to split.</div><div class="row wrap">';
+    q.elig.forEach(function (id) { var p = E.P(S, id); h += '<button class="pick' + (picks.indexOf(id) >= 0 ? ' sel' : '') + '" data-a="pick" data-id="' + id + '">' + esc(p.name) + '</button>'; });
+    h += '</div><div class="row" style="margin-top:8px"><button class="btn go" data-a="award"' + (picks.length ? '' : ' disabled') + '>Give pot' + (picks.length > 1 ? ' (split ' + picks.length + ' ways)' : '') + '</button></div>';
+  } else {
+    var p = E.P(S, S.turn), mine = m && p && m.id === p.id;
+    if (p && (mine || allMode)) {
+      var need = E.toCall(S, p), r = E.raiseRange(S, p), pot = E.potTotal(S);
+      h += '<div class="who">' + (mine ? '<b>Your turn</b>' : 'Acting for <b>' + esc(p.name) + '</b>') + (need ? ' · ' + need + ' to call' : '') + ' · stack ' + p.stack + '</div>';
+      if (raiseOpen && r.can) {
+        raiseAmt = Math.max(r.min, Math.min(r.max, raiseAmt || r.min));
+        var half = S.cur + Math.ceil((pot + need) / 2), full = S.cur + pot + need;
+        h += '<div id="raiseBox"><div class="amt"><button data-a="rstep" data-d="-1">−</button><div class="val num" id="rval">' + raiseAmt + '</div><button data-a="rstep" data-d="1">+</button></div>' +
+          '<input type="range" id="rslide" min="' + r.min + '" max="' + r.max + '" step="1" value="' + raiseAmt + '">' +
+          '<div class="chips"><button class="chip" data-a="rset" data-v="' + r.min + '">Min</button><button class="chip" data-a="rset" data-v="' + half + '">½ Pot</button><button class="chip" data-a="rset" data-v="' + full + '">Pot</button><button class="chip" data-a="rset" data-v="' + r.max + '">All-in</button></div></div>' +
+          '<div class="row"><button class="btn ghost" data-a="rclose">Back</button><button class="btn go" data-a="rgo" id="rgo" style="flex:2">' + raiseLabel(r) + '</button></div>';
+      } else {
+        h += '<div class="row"><button class="btn fold" data-a="fold">Fold</button>' +
+          '<button class="btn call" data-a="call">' + (need ? (need >= p.stack ? 'All-in<small>' + need + '</small>' : 'Call<small>' + need + '</small>') : 'Check') + '</button>' +
+          '<button class="btn raise" data-a="ropen"' + (r.can ? '' : ' disabled') + '>' + (S.cur ? 'Raise' : 'Bet') + '</button></div>';
+      }
+    } else {
+      h += '<div class="who" style="margin:6px 0;font-size:15px">Waiting for <b>' + (p ? esc(p.name) : '…') + '</b></div>';
+      if (m && m.inHand && !m.folded && !m.allin) { var mn = E.toCall(S, m); h += '<div class="who" style="margin:0">' + (mn ? 'It will be ' + mn + ' for you to call' : 'You can check when it reaches you') + '</div>'; }
+    }
+  }
+  el.innerHTML = h;
+  var sl = $('rslide'); if (sl) sl.oninput = function () { raiseAmt = Number(sl.value); syncRaise(); };
+}
+function raiseLabel(r) { return raiseAmt >= r.max ? 'All-in ' + raiseAmt : (S.cur ? 'Raise to ' : 'Bet ') + raiseAmt; }
+function syncRaise() {
+  var p = E.P(S, S.turn); if (!p) return; var r = E.raiseRange(S, p);
+  raiseAmt = Math.max(r.min, Math.min(r.max, raiseAmt));
+  if ($('rval')) $('rval').textContent = raiseAmt;
+  if ($('rslide')) $('rslide').value = raiseAmt;
+  if ($('rgo')) $('rgo').textContent = raiseLabel(r);
+}
+function renderWho() {
+  var show = meName === null;
+  $('who').className = show ? 'show' : '';
+  if (!show) return;
+  var h = '<h3>Who are you?</h3><p>Pick your seat. This phone will remember it.</p>';
+  S.players.forEach(function (p) { h += '<button class="pick" data-a="iam" data-n="' + esc(p.name.toLowerCase()) + '">' + esc(p.name) + '</button>'; });
+  h += '<button class="pick" style="background:none;border:1px solid var(--line);color:var(--dim)" data-a="iam" data-n="watch">Just watching</button>';
+  $('whoBox').innerHTML = h;
+}
+function linkFor(p) { return location.origin + location.pathname + '#' + encodeURIComponent(p.name.toLowerCase()); }
+function renderMenu() {
+  var keep = {}, act = document.activeElement && document.activeElement.id;
+  ['addName', 'addBuy', 'topAmt', 'sbIn', 'bbIn'].forEach(function (id) { if ($(id)) keep[id] = $(id).value; });
+  var m = me(), idle = S.phase === 'idle', h = '';
+  h += '<h2>This phone</h2><div class="line"><div style="flex:1">Playing as <b>' + (m ? esc(m.name) : 'nobody (watching)') + '</b></div><button class="sm" data-a="switch">Change</button></div>';
+  h += '<div class="line"><div style="flex:1">Run every seat from this phone<div class="help" style="margin:2px 0 0">For when the others have no internet, or someone has no phone.</div></div><button class="sm' + (allMode ? ' on' : '') + '" data-a="all">' + (allMode ? 'ON' : 'OFF') + '</button></div>';
+  h += '<h2>Players · chips · profit / loss</h2>';
+  S.players.forEach(function (p) {
+    var net = p.stack + (p.inHand ? p.total : 0) - p.bought;
+    h += '<div class="prow"><div class="pn"><b>' + esc(p.name) + '</b><span class="num">' + p.stack + ' chips · bought in ' + p.bought + '</span></div>' +
+      '<div class="net num ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + (net > 0 ? '+' : '') + net + '</div>' +
+      '<button class="sm" data-a="top" data-id="' + p.id + '"' + (p.inHand ? ' disabled' : '') + '>+ Chips</button>' +
+      '<button class="sm warn" data-a="remove" data-id="' + p.id + '"' + (idle ? '' : ' disabled') + '>' + (armed === 'rm' + p.id ? 'Sure?' : 'Remove') + '</button></div>';
+  });
+  h += '<div class="line"><label>“+ Chips” adds</label><input id="topAmt" class="num" inputmode="numeric" value="' + S.buyin + '" style="width:90px"></div>';
+  if (!idle) h += '<div class="help">Players can be removed, and chips added, between hands.</div>';
+  h += '<h2>Add a player</h2><div class="line"><input id="addName" placeholder="Name" maxlength="14"><input id="addBuy" class="num" inputmode="numeric" value="' + S.buyin + '" style="width:90px"><button class="sm on" data-a="add">Add</button></div><div class="help">New players join from the next hand. Up to ' + E.MAX_PLAYERS + ' at the table.</div>';
+  h += '<h2>Blinds</h2><div class="line"><label>Small</label><input id="sbIn" class="num" inputmode="numeric" value="' + S.sb + '"><label>Big</label><input id="bbIn" class="num" inputmode="numeric" value="' + S.bb + '"><button class="sm" data-a="blinds"' + (idle ? '' : ' disabled') + '>Set</button></div>';
+  h += '<h2>Join links</h2><div class="help">Each player opens their own link once; the phone remembers the seat.</div><div class="line"><button class="sm on" data-a="copyLinks" style="flex:1">Copy all links for WhatsApp</button></div>';
+  h += '<h2>Fix a mistake</h2><div class="line"><button class="sm" data-a="undo" style="flex:1"' + (S.prev ? '' : ' disabled') + '>Undo last action</button><button class="sm warn" data-a="reset" style="flex:1">' + (armed === 'reset' ? 'Tap again to wipe' : 'New game (reset all)') + '</button></div>';
+  h += '<h2>Hand history</h2><div id="log">' + (S.log.length ? S.log.slice().reverse().map(esc).join('<br>') : 'Nothing yet') + '</div>';
+  h += '<div class="help" id="syncInfo" style="margin-top:12px"></div><div class="row" style="margin-top:10px"><button class="btn ghost" data-a="closeMenu">Close</button></div>';
+  $('sheet').innerHTML = h;
+  Object.keys(keep).forEach(function (id) { if ($(id) && (id === act || keep[id] !== '')) $(id).value = keep[id]; });
+  if (act && $(act)) { try { $(act).focus(); } catch (e) {} }
+  renderConn();
+}
+function setMenu(on) { menuOpen = on; armed = ''; document.body.classList.toggle('menu', on); if (on) renderMenu(); }
+
+/* ---------- taps ---------- */
+function copy(text) {
+  function fallback() { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Copied'); } catch (e) { toast('Could not copy'); } t.remove(); }
+  if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it in your group'); }, fallback); else fallback();
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-a]'); if (!t || t.disabled) return;
+  var a = t.dataset.a, id = t.dataset.id;
+  wake();
+  if (a === 'menu') setMenu(true);
+  else if (a === 'closeMenu') setMenu(false);
+  else if (a === 'deal') commit(function (s) { return E.startHand(s); });
+  else if (a === 'fold' || a === 'call') { var who = S.turn; commit(function (s) { return E.act(s, who, a); }); }
+  else if (a === 'ropen') { var p = E.P(S, S.turn), r = E.raiseRange(S, p); raiseOpen = true; raiseAmt = r.min; renderAction(); }
+  else if (a === 'rclose') { raiseOpen = false; renderAction(); }
+  else if (a === 'rstep') { raiseAmt += Number(t.dataset.d) * S.sb; syncRaise(); }
+  else if (a === 'rset') { raiseAmt = Number(t.dataset.v); syncRaise(); }
+  else if (a === 'rgo') { var w = S.turn, amt = raiseAmt; commit(function (s) { return E.act(s, w, 'raise', amt); }); }
+  else if (a === 'pick') { var k = picks.indexOf(id); if (k >= 0) picks.splice(k, 1); else picks.push(id); renderAction(); }
+  else if (a === 'award') { var ws = picks.slice(); commit(function (s) { return E.award(s, ws); }); }
+  else if (a === 'iam') { meName = t.dataset.n; lsSet('pn_me', meName); render(); }
+  else if (a === 'switch') { meName = null; setMenu(false); render(); }
+  else if (a === 'all') { allMode = !allMode; lsSet('pn_all', allMode ? '1' : '0'); render(); }
+  else if (a === 'top') { var amt2 = $('topAmt').value; commit(function (s) { return E.rebuy(s, id, amt2); }, false); }
+  else if (a === 'remove') { if (armed !== 'rm' + id) { armed = 'rm' + id; renderMenu(); } else commit(function (s) { return E.removePlayer(s, id); }, false); }
+  else if (a === 'add') { var nm = $('addName').value, by = $('addBuy').value; if (commit(function (s) { return E.addPlayer(s, nm, by); }, false)) { $('addName').value = ''; } }
+  else if (a === 'blinds') { var sb = $('sbIn').value, bb = $('bbIn').value; commit(function (s) { return E.setBlinds(s, sb, bb); }, false); }
+  else if (a === 'copyLinks') copy('Poker Night. Tap your own link:\n' + S.players.map(function (p) { return p.name + ': ' + linkFor(p); }).join('\n'));
+  else if (a === 'undo') { if (S.prev) { var back = JSON.parse(S.prev); back.log = (back.log || []).concat(['(last action undone)']); stampAndSet(back); toast('Undone'); } }
+  else if (a === 'reset') { if (armed !== 'reset') { armed = 'reset'; renderMenu(); } else { var fresh = E.newTable(); stampAndSet(fresh); toast('New game: 6 players, 500 each'); } }
+});
+
+render(); startSync(); wake();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>
