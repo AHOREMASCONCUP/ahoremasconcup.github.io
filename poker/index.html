@@ -118,7 +118,7 @@ body.menu #shade,body.menu #sheet{display:block}
 'use strict';
 var E = Engine;
 var TOPIC = 'pokernight/amc-7Kq2Xw9LpR4sT1/state';
-var BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+var BROKERS = ['wss://mqtt.eclipseprojects.io/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 var HINT = ['Deal 2 cards to each player', 'Open 3 cards on the table', 'Open the 4th card', 'Open the 5th card'];
 
 /* ---------- storage ---------- */
@@ -210,7 +210,7 @@ function renderConn() {
   var n = onlineCount(), el = $('conn');
   el.className = n ? 'on' : '';
   el.lastChild.textContent = n ? 'Live' : 'Offline · this phone only';
-  var s = $('syncInfo'); if (s) s.textContent = n + ' of ' + BROKERS.length + ' sync servers connected';
+  var s = $('syncInfo'); if (s) s.textContent = 'Sync servers: ' + BROKERS.map(function (u, i) { return 'ABC'[i] + (clients[i] && clients[i].connected ? ' on' : ' off'); }).join(' · ');
 }
 function render() {
   $('sub').textContent = (S.hand ? 'Hand ' + S.hand + ' · ' : '') + 'Blinds ' + S.sb + '/' + S.bb;
